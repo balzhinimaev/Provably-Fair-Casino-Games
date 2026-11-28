@@ -20,6 +20,7 @@ settings are read by `resources/logback.xml`.
 | `TON_BLOCK_CACHE_SECONDS` | `5` | How long a fetched block hash is reused before the next fetch. |
 | `SESSION_EXPIRE_MINUTES` | `1440` | Lifetime of a session registered with `POST /api/v1/session`. |
 | `BRAND_TIMEOUT_MS` | `5000` | Timeout for each operator webhook call; a timeout counts as a rejection. |
+| `MINES_DEMO_PREVIEW_PLAYER_ID` | unset | Allow the server-side field preparation command for this player ID under `demo-operator`. |
 
 ### TeleFly (crash)
 
@@ -83,6 +84,20 @@ Logs are one JSON object per line on stdout with the fields `ts`, `level`, `logg
 | `OPERATOR_SECRET` | `demo-secret` | Shared secret, sent as `X-Secret-Key` and required on webhooks. |
 | `ENGINE_URL` | `http://localhost:8080` | Engine base URL. |
 | `OPERATOR_START_BALANCE` | `1000000` | Starting balance of a new player, minor units. `docker-compose.yml` sets `1000000000000` (1000 TON). |
+
+## HTTPS demo gateway
+
+| Variable | Default | Description |
+|---|---|---|
+| `DEMO_PLAYER_ID` | `42` | Shared player used by the password-protected browser entry. |
+| `DEMO_TELEGRAM_TOKEN_FILE` | unset | Absolute host path to the file containing the Telegram bot token. Compose mounts it read-only in the session service. An unset value disables Telegram sign-in. |
+
+## TON testnet custody example
+
+| Variable | Default | Description |
+|---|---|---|
+| `TON_TESTNET_WALLET_DB` | required | Path to a SQLite database for testnet wallet addresses and encrypted recovery phrases. |
+| `TON_TESTNET_WALLET_KEY_FILE` | required | Path to a separate file containing exactly 32 random bytes. Used locally to encrypt and recover testnet records. |
 
 ## Web clients (build time)
 

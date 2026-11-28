@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+gateway_dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+repo_dir=$(cd -- "$gateway_dir/../.." && pwd)
+compose=(docker compose -p "${FAIR_CASINO_PROJECT:-provably-fair}"
+  -f "$repo_dir/docker-compose.yml"
+  -f "$gateway_dir/compose.local.yml")
+
+usage() {
+  cat <<'HELP'
+fair-casino [all|mines|lucky|telefly|plinko|pvp|lottery]
+fair-casino tunnel [игра]    Запустить и держать SSH-туннель открытым
+fair-casino status          Показать состояние контейнеров
+fair-casino mines-admin [id]  Показать поле демо-раунда до первого клика (по умолчанию игрок 42)
+fair-casino mines-prepare N   Подготовить и показать поле до начала демо-раунда
+fair-casino stop            Остановить контейнеры
+fair-casino rebuild         Пересобрать и запустить демо
+HELP
+}
+
+hold_tunnel=false
+rebuild=false
+selection=${1:-all}
+case "$selection" in
+  -h|--help) usage; exit 0 ;;
+  status) exec "${compose[@]}" ps --all ;;
+  mines-admin)
+    if (( $# > 2 )); then usage >&2; exit 2; fi
+    exec node "$gateway_dir/mines-admin.mjs" "${2:-42}" "${compose[@]:2}"
+    ;;
+  mines-prepare)
+    if (( $# != 2 )); then usage >&2; exit 2; fi
+    exec node "$gateway_dir/mines-admin.mjs" --prepare "$2" "${compose[@]:2}"
+    ;;
+  stop) exec "${compose[@]}" stop ;;
+  rebuild) rebuild=true; selection=all ;;
+  tunnel) hold_tunnel=true; selection=${2:-all} ;;
+esac
+
+games=(mines lucky telefly plinko pvp lottery)
+names=('Mines' 'Lucky Cups' 'TeleFly' 'Plinko' 'PvP-колесо' 'Lottery 6/49')
+ports=(8082 8083 8084 8085 8086 8087)
+selected=()
+for index in "${!games[@]}"; do
+  if [[ "$selection" == all || "$selection" == "${games[index]}" ]]; then
+    selected+=("$index")
+  fi
+done
+if (( ${#selected[@]} == 0 )); then
+  usage >&2
+  exit 2
+fi
+
+if "$rebuild"; then
+  "${compose[@]}" up -d --build
+else
+  "${compose[@]}" up -d --no-recreate
+fi
+
+request=(curl -fsS --retry 20 --retry-connrefused --retry-delay 1 --retry-max-time 45 --max-time 5)
+for index in "${selected[@]}"; do
+  if ! "${request[@]}" -o /dev/null "http://127.0.0.1:${ports[index]}/"; then
+    printf 'Не удалось открыть %s. Проверьте fair-casino status.\n' "${names[index]}" >&2
+    exit 1
+  fi
+done
+
+if ! session_response=$("${request[@]}" -X POST http://127.0.0.1:9090/session/42); then
+  printf 'Не удалось создать демо-сессию. Проверьте fair-casino status.\n' >&2
+  exit 1
+fi
+if ! session=$(python3 -c '
+import json
+import re
+import sys
+
+try:
+    token = json.load(sys.stdin)["token"]
+except (ValueError, KeyError, TypeError):
+    sys.exit(1)
+if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", token):
+    sys.exit(1)
+print(token)
+' <<< "$session_response"); then
+  printf 'Демо-оператор вернул некорректный ответ.\n' >&2
+  exit 1
+fi
+
+printf '\nОткройте игру в браузере (демо-баланс)\n\n'
+for index in "${selected[@]}"; do
+  printf '%s  http://127.0.0.1:%s/?sessionToken=%s&operator=demo-operator\n' \
+    "${names[index]}" "${ports[index]}" "$session"
+done
+
+if "$hold_tunnel"; then
+  printf '\nНажмите Enter, чтобы закрыть SSH-туннель.\n'
+  read -r || true
+fi

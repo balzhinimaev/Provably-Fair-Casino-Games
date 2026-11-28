@@ -5,6 +5,7 @@ import vue from '@vitejs/plugin-vue'
 // same-origin URLs (src/config.ts). For local `npm run dev` the vite server stands
 // in for that nginx, proxying the same path to the engine on :8080.
 export default defineConfig({
+  base: './',
   plugins: [vue()],
   server: {
     port: 5174,

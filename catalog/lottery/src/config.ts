@@ -7,10 +7,12 @@ function queryParam(name: string): string {
   return new URLSearchParams(window.location.search).get(name) ?? ''
 }
 
+const demoSession = document.documentElement.dataset
+
 export const config = {
-  sessionToken: queryParam('sessionToken'),
+  sessionToken: queryParam('sessionToken') || demoSession.demoSessionToken || '',
   currency: queryParam('currency') || 'TON',
-  operator: queryParam('operator'),
+  operator: queryParam('operator') || demoSession.demoOperator || '',
   /** Same-origin REST base; the lottery nginx proxies /api/v1 to the engine. */
   apiBase: import.meta.env.VITE_API_BASE ?? '',
 }

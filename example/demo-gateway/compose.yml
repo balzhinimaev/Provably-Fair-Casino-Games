@@ -1,0 +1,44 @@
+services:
+  demo-session:
+    image: node:24-bookworm-slim
+    command: ["node", "/srv/demo/session.mjs"]
+    environment:
+      DEMO_PLAYER_ID: "${DEMO_PLAYER_ID:-42}"
+      TELEGRAM_BOT_TOKEN_FILE: /run/secrets/fair-casino-telegram-token
+    volumes:
+      - ./example/demo-gateway/session.mjs:/srv/demo/session.mjs:ro
+      - ./example/demo-gateway/telegram.mjs:/srv/demo/telegram.mjs:ro
+      - type: bind
+        source: "${DEMO_TELEGRAM_TOKEN_FILE:-/dev/null}"
+        target: /run/secrets/fair-casino-telegram-token
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
+  demo-gateway:
+    image: nginx:stable-alpine
+    depends_on:
+      - demo-session
+    environment:
+      DEMO_TLS_CERT_NAME: "${DEMO_TLS_CERT_NAME:?Set DEMO_TLS_CERT_NAME}"
+    ports:
+      - "${DEMO_BIND:-127.0.0.1}:${DEMO_PORT:-8090}:443"
+    volumes:
+      - ./example/demo-gateway/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./example/demo-gateway/index.html:/srv/demo/index.html:ro
+      - ./example/demo-gateway/webapp.js:/srv/demo/telegram/webapp.js:ro
+      - ./example/demo-gateway/lobby:/srv/demo/lobby:ro
+      - type: bind
+        source: "${DEMO_AUTH_FILE:?Set DEMO_AUTH_FILE}"
+        target: /etc/nginx/demo.htpasswd
+        read_only: true
+        bind:
+          create_host_path: false
+      - demo-tls:/etc/letsencrypt:ro
+    restart: unless-stopped
+
+volumes:
+  demo-tls:
+    external: true
+    name: "${DEMO_TLS_VOLUME:?Set DEMO_TLS_VOLUME}"

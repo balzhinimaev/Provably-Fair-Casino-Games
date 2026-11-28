@@ -78,7 +78,7 @@ data class MinesState(
                 serverSeedHash = sha256(game.serverSeed),
                 clientSeed = game.clientSeed,
                 tonSeed = game.tonSeed,
-                nonce = game.round.id.value
+                nonce = game.fairnessNonce
             )
 
             /** Closed round: full reveal so the layout can be reproduced. */

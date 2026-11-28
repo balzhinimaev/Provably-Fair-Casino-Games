@@ -14,7 +14,7 @@ import util.Identity
  * Game-specific state for a single Mines round.
  *
  * Provably-fair: the mine layout is NEVER stored. It is always derived from
- * (serverSeed + clientSeed + roundId) via [game.mines.service.MinesRng]. The only
+ * the seeds and the fairness nonce via [game.mines.service.MinesRng]. The only
  * mutable state is [opened] — the diamonds the player has revealed, in order.
  *
  * 1:1 with the shared [Round]. The Round owns lifecycle (createdAt/closedAt);
@@ -29,6 +29,7 @@ object MinesGameTable : LongIdTable("mines_games") {
     val serverSeed = varchar("server_seed", 64)
     val clientSeed = varchar("client_seed", 64)         // the player's seed, supplied on auth
     val tonSeed = varchar("ton_seed", 64).default("")   // public TON block hash captured at start
+    val previewNonce = long("preview_nonce").nullable()
 }
 
 class MinesGame(id: EntityID<Long>) : LongEntity(id) {
@@ -48,6 +49,8 @@ class MinesGame(id: EntityID<Long>) : LongEntity(id) {
     var serverSeed by MinesGameTable.serverSeed
     var clientSeed by MinesGameTable.clientSeed
     var tonSeed by MinesGameTable.tonSeed
+    var previewNonce by MinesGameTable.previewNonce
+    val fairnessNonce: Long get() = previewNonce ?: round.id.value
 
     /** Revealed diamond indices, in reveal order. Empty when nothing opened yet. */
     fun openedIndices(): List<Int> =

@@ -60,6 +60,10 @@ revealed so anyone — including the in-app verifier — can recompute and confi
 TON here is a neutral public **randomness beacon**, mixed in so neither side alone
 controls the result; it is not a payment rail. Money moves through the operator.
 
+An administrator-prepared demo round uses its reserved negative nonce and prepared
+seed values. The fairness block contains those inputs so the same verifier can
+reproduce the board. See [demo field preparation](../../../docs/wiki/Deployment.md#inspect-a-demo-mines-round).
+
 ---
 
 ## 3. Transport — WebSocket

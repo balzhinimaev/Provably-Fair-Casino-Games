@@ -149,6 +149,20 @@ private fun initDatabase() {
         // Provably-fair: the public TON seed, added to games that gained a
         // player-supplied client seed. Idempotent so existing deployments migrate.
         exec("ALTER TABLE mines_games ADD COLUMN IF NOT EXISTS ton_seed varchar(64) NOT NULL DEFAULT ''")
+        exec("ALTER TABLE mines_games ADD COLUMN IF NOT EXISTS preview_nonce bigint")
+        exec(
+            """
+            CREATE TABLE IF NOT EXISTS mines_demo_previews (
+                player_id varchar(128) PRIMARY KEY,
+                mine_count integer NOT NULL CHECK (mine_count BETWEEN 3 AND 24),
+                nonce bigint NOT NULL CHECK (nonce < 0),
+                server_seed varchar(64) NOT NULL,
+                client_seed varchar(64) NOT NULL,
+                ton_seed varchar(64) NOT NULL,
+                expires_at timestamptz NOT NULL
+            )
+            """.trimIndent()
+        )
         exec("ALTER TABLE shell_games ADD COLUMN IF NOT EXISTS ton_seed varchar(64) NOT NULL DEFAULT ''")
         // PENDING-transaction pattern: money rows now commit before the operator
         // webhook and carry a status; pre-existing rows were only ever written

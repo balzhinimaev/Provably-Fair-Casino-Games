@@ -27,7 +27,7 @@ function loadImage(url: string): Promise<void> {
 
 export function startPreload(): void {
   setProgress(0.35)
-  loadImage('/logo.svg').then(() => {
+  loadImage(import.meta.env.BASE_URL + 'logo.svg').then(() => {
     setProgress(1)
     assetsDone = true
     maybeHide()

@@ -53,7 +53,7 @@ export function startPreload(): void {
   const texP = Assets.load([...CELL_ALIASES], (frac) => setProgress(frac * 0.7)).then(() =>
     setProgress(0.7),
   )
-  const bgP = loadImage('/bg.webp').then(() => setProgress(1))
+  const bgP = loadImage(import.meta.env.BASE_URL + 'bg.webp').then(() => setProgress(1))
 
   Promise.all([texP, bgP]).then(() => {
     setProgress(1)

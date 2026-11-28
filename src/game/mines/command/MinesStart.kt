@@ -1,5 +1,6 @@
 package game.mines.command
 
+import game.mines.model.MinesDemoPreview
 import game.mines.model.MinesGame
 import game.mines.model.MinesState
 import game.mines.network.Connection
@@ -53,6 +54,7 @@ class MinesStartHandler(
             // `open` can reuse it without another operator call.
             val balance = playerService.findBalance(player, sessionToken, currency).getOrThrow()
             val info = MinesState.PlayerInfo.from(player, balance)
+            val preview = MinesDemoPreview.consume(player, command.mineCount)
 
             val game = MinesGame.new {
                 this.round = round
@@ -60,9 +62,10 @@ class MinesStartHandler(
                 this.placeAmount = Amount(command.amount)
                 this.balance = balance
                 this.opened = ""
-                this.serverSeed = provablyFair.generateServerSeed()
-                this.clientSeed = connection.requireClientSeed()
-                this.tonSeed = provablyFair.getTonSeed()
+                this.serverSeed = preview?.serverSeed ?: provablyFair.generateServerSeed()
+                this.clientSeed = preview?.clientSeed ?: connection.requireClientSeed()
+                this.tonSeed = preview?.tonSeed ?: provablyFair.getTonSeed()
+                this.previewNonce = preview?.nonce
             }
 
             MinesState.active(game, info)

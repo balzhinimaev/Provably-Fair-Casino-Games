@@ -34,7 +34,7 @@ class MinesOpenHandler(
             // Balance is stable during the round; reuse the value captured at start — no operator call.
             val info = MinesState.PlayerInfo.from(player, game.balance)
 
-            val hash = provablyFair.computeHash(game.serverSeed, game.clientSeed, game.tonSeed, round.id.value.toString())
+            val hash = provablyFair.computeHash(game.serverSeed, game.clientSeed, game.tonSeed, game.fairnessNonce.toString())
 
             if (MinesRng.isMine(hash, game.mineCount, command.index)) {
                 roundService.close(player, sessionToken, MinesGame.GAME, round.currency).getOrThrow()

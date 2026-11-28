@@ -23,6 +23,8 @@ object Env {
     val brandTimeout: Duration = env("BRAND_TIMEOUT_MS", "5000").toLong().milliseconds
     val tonBlockCacheTtl: Duration = env("TON_BLOCK_CACHE_SECONDS", "5").toLong().seconds
 
+    val minesDemoPreviewPlayerId: String? = env("MINES_DEMO_PREVIEW_PLAYER_ID", "").ifBlank { null }
+
     // TeleFly (crash) round pacing. The crash-point RTP/instant-bust are math
     // constants in CrashPoint.kt; these are operational tuning only.
     val teleFlyTickInterval: Duration = env("TELEFLY_TICK_MS", "100").toLong().milliseconds

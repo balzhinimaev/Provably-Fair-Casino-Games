@@ -104,7 +104,7 @@ function blip(ac: AudioContext, o: BlipOptions): void {
 // rise with the multiplier, so the plane audibly revs up. iOS/Safari can't decode
 // ogg via Web Audio, so those fall back to a soft, low-passed sine — never harsh.
 
-const ENGINE_URL = '/sfx/engine.ogg'
+const ENGINE_URL = import.meta.env.BASE_URL + 'sfx/engine.ogg'
 
 let engineSource: AudioBufferSourceNode | null = null // real prop loop
 let engineOsc: OscillatorNode | null = null // gentle synth fallback

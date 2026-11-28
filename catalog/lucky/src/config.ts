@@ -15,10 +15,12 @@ function sameOriginWs(path: string): string {
   return `${proto}://${window.location.host}${path}`
 }
 
+const demoSession = document.documentElement.dataset
+
 export const config = {
-  sessionToken: queryParam('sessionToken') ?? '',
+  sessionToken: queryParam('sessionToken') ?? demoSession.demoSessionToken ?? '',
   currency: queryParam('currency') ?? 'TON',
-  operator: queryParam('operator') ?? '',
+  operator: queryParam('operator') ?? demoSession.demoOperator ?? '',
   /** Engine WebSocket endpoint; override with VITE_WS_URL. */
   wsUrl: import.meta.env.VITE_WS_URL ?? sameOriginWs('/ws/shell'),
 }

@@ -120,6 +120,26 @@ The demo player starts with 1000 TON. See
 [Getting Started](https://github.com/nekzabirov/Provably-Fair-Casino-Games/wiki/Getting-Started)
 for running without Docker.
 
+For a shared demo, the optional HTTPS gateway serves a searchable game lobby
+and all six games on one port. The
+browser prompts for a username and password, then each game obtains its session
+from the demo operator automatically. See [browser login setup](docs/wiki/Deployment.md#demo-browser-login).
+The gateway directory also provides [host scripts](docs/wiki/Deployment.md#demo-host-scripts)
+for starting the stack, opening game sessions over SSH, and managing the HTTPS gateway.
+
+The same gateway can open the lobby as a Telegram Mini App at `/telegram/`.
+The gateway validates Telegram `initData` on the server and uses the verified
+Telegram account for a separate virtual wallet shared across all six games.
+See [Telegram Mini App setup](docs/wiki/Deployment.md#telegram-mini-app).
+The bot's profile image is available from the gateway at `/botavatar`.
+
+An offline [TON testnet custody example](docs/wiki/Deployment.md#ton-testnet-wallet-provisioning)
+provisions server-owned wallets for synthetic accounts and encrypts the recovery phrases.
+It runs separately from the gateway and game engine.
+
+The demo includes [server-side Mines inspection and preparation commands](docs/wiki/Deployment.md#inspect-a-demo-mines-round)
+for administrators with Docker access. Preparing a field in advance requires an explicitly configured demo player.
+
 ## Configuration
 
 The engine reads environment variables (`src/util/Env.kt`, `resources/logback.xml`).

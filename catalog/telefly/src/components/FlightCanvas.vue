@@ -483,7 +483,7 @@ onMounted(async () => {
 
   // Rung labels must not paint in a fallback face and then reflow to Geist.
   await document.fonts.ready.catch(() => undefined)
-  planeTex = await Assets.load('/plane.svg').catch(() => null)
+  planeTex = await Assets.load(import.meta.env.BASE_URL + 'plane.svg').catch(() => null)
   if (disposed) {
     pixi.destroy(true, { children: true })
     app = null

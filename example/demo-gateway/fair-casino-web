@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+gateway_dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+repo_dir=$(cd -- "$gateway_dir/../.." && pwd)
+compose=(docker compose -p "${FAIR_CASINO_PROJECT:-provably-fair}"
+  --env-file "${FAIR_CASINO_ENV_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/fair-casino/compose.env}"
+  -f "$repo_dir/docker-compose.yml"
+  -f "$gateway_dir/compose.local.yml"
+  -f "$gateway_dir/compose.yml")
+
+case "${1:-start}" in
+  start) exec "${compose[@]}" up -d demo-session demo-gateway ;;
+  status) exec "${compose[@]}" ps demo-session demo-gateway ;;
+  reload-tls) exec "${compose[@]}" exec -T demo-gateway nginx -s reload ;;
+  stop) exec "${compose[@]}" stop demo-gateway demo-session ;;
+  *) printf 'Usage: fair-casino-web [start|status|reload-tls|stop]\n' >&2; exit 2 ;;
+esac
