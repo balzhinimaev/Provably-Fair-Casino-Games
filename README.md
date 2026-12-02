@@ -332,3 +332,12 @@ or referral screens; the menu closes after selection and supports Escape.
 
 Publication check (2026-12-02): the lottery REST client imports its shared Russian
 error translator once, keeping the TypeScript build valid without changing error handling.
+
+### Colorful home screen (2026-12-02)
+
+The home screen uses an ink-blue canvas, violet Mines and rose TeleFly features,
+and artwork-matched colors on each game card. The lime brand/deposit accent remains.
+Mobile spacing is more compact and descriptive text has higher contrast. Existing
+navigation, account switching, game routes, real balances and referral rules are
+unchanged. Telegram header/background colors match the home canvas; the module URL
+is versioned to avoid stale UI code.

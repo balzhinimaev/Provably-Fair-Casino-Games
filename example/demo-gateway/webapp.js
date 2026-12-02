@@ -506,8 +506,8 @@ if (location.pathname === '/telegram/') {
     app?.ready()
     app?.expand()
     if (app?.isVersionAtLeast?.('6.1')) {
-      app.setHeaderColor?.('#0b1112')
-      app.setBackgroundColor?.('#0b1112')
+      app.setHeaderColor?.('#10121e')
+      app.setBackgroundColor?.('#10121e')
     }
     const displayName = app?.initDataUnsafe?.user?.first_name
     if (typeof displayName === 'string' && displayName.trim()) {

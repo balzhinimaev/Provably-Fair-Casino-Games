@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1112">
+  <meta name="theme-color" content="#10121e">
   <link rel="icon" href="data:,">
   <title>Fair Casino — Игровое лобби</title>
   <style>
@@ -436,11 +436,11 @@
     }
 
     /* Fair Casino UI v2: dashboard, editorial game tiles and app navigation. */
-    :root { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b1112; color: #f3f7f6; --muted: #91a5a1; --accent: #bdff63; --line: #ffffff10; --topbar-height: 4.7rem; }
-    body { background: #0b1112; }
+    :root { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #10121e; color: #f3f7f6; --muted: #91a5a1; --accent: #bdff63; --line: #ffffff10; --topbar-height: 4.7rem; }
+    body { background: #10121e; }
     .ui-icon { width: 1.35rem; height: 1.35rem; flex: none; vertical-align: middle; }
     :focus-visible { outline-color: #bdff63; }
-    .topbar { background: #0b1112f2; backdrop-filter: blur(16px); border-bottom: 1px solid #ffffff0a; padding-inline: max(1.1rem, calc((100% - 72rem)/2)); gap: .75rem; }
+    .topbar { background: #10121ef2; backdrop-filter: blur(16px); border-bottom: 1px solid #ffffff0a; padding-inline: max(1.1rem, calc((100% - 72rem)/2)); gap: .75rem; }
     .brand { font-size: 1.12rem; letter-spacing: -.05em; font-weight: 850; gap: .6rem; }
     .brand-mark { width: 2rem; height: 2rem; background: #bdff63; border-radius: .65rem; color: #142314; box-shadow: none; }
     .brand-subtitle { display: block; font-size: .53rem; color: #81958e; text-transform: uppercase; letter-spacing: .24em; line-height: 1.4; margin-top: .16rem; }
@@ -625,6 +625,121 @@
       .overview-actions a { font-size: .65rem; padding-inline: .6rem; }
     }
     @media (prefers-reduced-motion: reduce) { .sidebar[open] { animation: none; } }
+
+    /* Colorful home: artwork-led color, quiet controls, consistent reading contrast. */
+    .topbar { background: #10121ef2; }
+    .wallet-chip { background: #202334; border-color: #ffffff10; }
+    .bottom-nav { background: #1b2030f5; }
+    #lobby-view { --home-muted: #a7aec6; }
+    .welcome-row { margin-bottom: 1rem; align-items: center; }
+    .welcome-row .eyebrow { color: #a0a9c2; font-size: .73rem; text-transform: none; letter-spacing: .01em; font-weight: 500; }
+    .welcome-row h1 { font-size: clamp(1.7rem,3.8vw,2.7rem); margin-top: .25rem; letter-spacing: -.05em; }
+    .welcome-row h1 span { color: #d3b8ff; }
+    .welcome-row .fair-label { color: #c1ccbc; }
+    .account-overview { position: relative; overflow: hidden; background: linear-gradient(110deg,#262a48,#24203d); border: 1px solid #aeb8ff25; padding: 1rem 1.3rem; margin-bottom: 1rem; border-radius: 1.1rem; }
+    .account-overview .eyebrow { text-transform: none; letter-spacing: 0; color: #bbc0d6; font-size: .75rem; font-weight: 500; }
+    .overview-balance { margin-top: .1rem; font-size: clamp(1.6rem,4vw,2rem); color: #fff; }
+    .overview-actions .deposit-cta { background: #bdff63; box-shadow: inset 0 1px #e8ffc5; }
+    .overview-actions .withdraw-cta { background: #ffffff0d; color: #d0d5e5; border: 1px solid #ffffff0c; }
+    .featured-grid { gap: 1rem; }
+    .hero { min-height: 20rem; background: #493079; border-color: #d3b8ff30; }
+    .hero-art { width: 100%; height: 100%; object-position: 70% 40%; opacity: 1; }
+    .hero::after { background: linear-gradient(90deg,#322356 0%,#322356c9 24%,#32235608 78%),linear-gradient(0deg,#322356 0%,transparent 60%); }
+    .hero-copy { padding: 1.8rem; align-self: end; }
+    .hero-kicker { border: 1px solid #eadbff30; color: #f0e2ff; background: #3020469c; border-radius: 999px; padding: .35rem .65rem; letter-spacing: .02em; text-transform: none; font-size: .67rem; font-weight: 600; }
+    .hero h2 { font-size: 3.9rem; color: #fff; text-shadow: 0 2px 16px #21113f30; }
+    .hero p { color: #e0ceed; margin-top: .5rem; }
+    .hero .primary { background: #f5eaff; color: #392250; min-width: 9rem; justify-content: space-between; }
+    .hero .primary:hover { background: #fff; }
+    .feature-flight { background: #542345; border-color: #ffc0e328; min-height: 20rem; }
+    .feature-flight::after { background: linear-gradient(0deg,#522345 0%,#522345d9 22%,#52234524 65%,transparent); }
+    .feature-flight img { object-position: center 30%; }
+    .flight-kicker { color: #ffdaeb; font-size: .7rem; font-weight: 600; }
+    .feature-flight h2 { font-size: 2.8rem; }
+    .feature-flight p { color: #f0cbdf; margin-top: .35rem; }
+    .feature-flight .flight-arrow { background: #ffc5e3; color: #542345; }
+    .referral-banner { background: #222638; border-color: #ffffff0c; padding: .85rem 1rem; }
+    .referral-banner-mark { background: #40332c; color: #ffd18b; }
+    .referral-banner-copy { color: #adb6cf; }
+    .referral-banner-go { color: #ffd18b; }
+    .catalog { margin-top: 1.65rem; }
+    .catalog-caption { color: #a1abc3; }
+    .search { background: #1c2031; border-color: #ffffff0b; }
+    .search input::placeholder { color: #a1abc3; }
+    .search-icon { border-color: #a1abc3; }
+    .search-icon::after { background: #a1abc3; }
+    .filters button { background: #1c2031; color: #bac3d9; border-color: #ffffff0b; }
+    .filters button[aria-pressed="true"] { background: #e5dcff; color: #37264e; }
+    .cards { gap: 1rem; }
+    .card { aspect-ratio: .86; background: var(--card-ink); border-color: #ffffff14; box-shadow: none; }
+    .card:hover { border-color: var(--card-accent); }
+    .cover { background: var(--card-ink); }
+    .cover img { height: 84%; object-position: center var(--cover-position,35%); }
+    .cover::after { background: linear-gradient(0deg,var(--card-ink) 4%,transparent 63%); }
+    .card-copy { justify-content: end; padding: 1rem; background: linear-gradient(0deg,var(--card-ink) 0%,transparent 36%); }
+    .card h3 { font-size: 1.05rem; font-weight: 750; padding-right: 1.5rem; color: #fff; }
+    .card p { color: #ffffffc7; font-size: .72rem; line-height: 1.45; max-width: 94%; }
+    .card-arrow { color: var(--card-accent); bottom: 3.2rem; right: .85rem; }
+    .card:hover .card-arrow { color: #fff; }
+    .game-tag { background: #171425c9; border-color: #ffffff1a; color: #f0eafa; font-weight: 600; font-size: .62rem; text-transform: none; letter-spacing: 0; padding: .3rem .5rem; border-radius: 999px; }
+    .lobby-help h2 { color: #d9deed; }
+    .lobby-help details { background: #181d2b; }
+    .lobby-help summary { color: #c6cfe1; }
+    .lobby-help p { color: #a1abc3; }
+    .footer { color: #94a0b8; }
+    @media (max-width: 800px) { .hero, .feature-flight { min-height: 17rem; } .hero h2 { font-size: 3rem; } }
+    @media (max-width: 605px) {
+      .page { padding-top: .85rem; }
+      .welcome-row { margin-bottom: .85rem; }
+      .welcome-row h1 { font-size: 1.7rem; }
+      .welcome-row .eyebrow { font-size: .66rem; }
+      .welcome-row .fair-label { background: #242d33; }
+      .account-overview { padding: .8rem 1rem; margin-bottom: .85rem; }
+      .account-overview .eyebrow { font-size: .69rem; }
+      .overview-balance { font-size: 1.6rem; }
+      .featured-grid { grid-template-columns: minmax(0,1.18fr) minmax(0,1fr); gap: .75rem; }
+      .hero, .feature-flight { min-height: 13rem; }
+      .hero-art { object-position: 60% 28%; }
+      .hero::after { background: linear-gradient(0deg,#442963 0%,#442963c9 24%,transparent 77%); }
+      .hero-copy { padding: .85rem; }
+      .hero-kicker { top: .65rem; left: .65rem; font-size: .54rem; padding: .25rem .4rem; }
+      .hero h2 { font-size: 2rem; }
+      .hero p { font-size: .68rem; line-height: 1.4; margin-top: .3rem; }
+      .hero .primary { min-width: 0; min-height: 2.75rem; padding: .5rem .8rem; margin-top: .65rem; font-size: .76rem; border-radius: .65rem; }
+      .feature-flight { padding: .85rem; }
+      .feature-flight img { height: 100%; object-position: 47% 25%; }
+      .feature-flight h2 { font-size: 1.8rem; margin-top: .15rem; }
+      .flight-kicker { font-size: .57rem; }
+      .feature-flight p { font-size: .68rem; line-height: 1.4; }
+      .feature-flight .flight-arrow { margin-top: .65rem; width: 2rem; height: 2rem; }
+      .referral-banner { margin-top: .85rem; padding: .7rem .8rem; }
+      .referral-banner strong { font-size: .78rem; }
+      .referral-banner-copy { font-size: .68rem; }
+      .referral-banner-mark { width: 2rem; height: 2rem; }
+      .catalog { margin-top: 1.3rem; }
+      .catalog-head { gap: .75rem; }
+      .catalog h2 { font-size: 1.35rem; }
+      .catalog-caption { font-size: .7rem; }
+      .filters { margin-block: .75rem; }
+      .cards { gap: .75rem; }
+      .card { aspect-ratio: .8; }
+      .card-copy { padding: .85rem; }
+      .card h3 { font-size: .95rem; line-height: 1.2; }
+      .card p { font-size: .68rem; margin-top: .35rem; }
+      .card-arrow { bottom: 3.35rem; right: .65rem; }
+      .game-tag { font-size: .56rem; top: .6rem; left: .6rem; }
+    }
+    @media (max-width: 360px) {
+      .welcome-row h1 { font-size: 1.5rem; }
+      .overview-balance { font-size: 1.35rem; }
+      .hero-copy, .feature-flight { padding: .7rem; }
+      .hero h2 { font-size: 1.8rem; }
+      .feature-flight h2 { font-size: 1.5rem; }
+      .hero-kicker { font-size: .49rem; }
+      .card-copy { padding: .7rem; }
+      .card h3 { font-size: .85rem; }
+      .card p { font-size: .65rem; }
+    }
   </style>
 </head>
 <body id="top">
@@ -825,7 +940,7 @@
           </section>
         </section>
         <div id="lobby-view">
-        <div class="welcome-row"><div><p class="eyebrow">Твоя игровая территория</p><h1>Время играть.</h1></div><a class="fair-label" href="#fairness"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Проверяемая честность</a></div>
+        <div class="welcome-row"><div><p class="eyebrow">Fair Casino · Игровое лобби</p><h1>Во что <span>сыграем?</span></h1></div><a class="fair-label" href="#fairness"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Проверяемая честность</a></div>
         <section class="account-overview" data-telegram-only hidden aria-label="Ваш игровой баланс">
           <div><p class="eyebrow">Ваш баланс</p><strong class="overview-balance" data-balance-mirror>— TON</strong></div>
           <div class="overview-actions"><a class="deposit-cta" href="#deposit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Пополнить</a><a class="withdraw-cta" href="#withdraw">Вывести</a></div>
@@ -834,16 +949,16 @@
         <section class="hero" aria-labelledby="hero-title">
           <img class="hero-art" src="/lobby/hero.webp" alt="" fetchpriority="high">
           <div class="hero-copy">
-            <span class="hero-kicker">Fair Originals</span>
+            <span class="hero-kicker">Кристаллы и риск</span>
             <h2 id="hero-title">Мины</h2>
-            <p>Кристаллы или мины?<br>Каждый ход — твой выбор.</p>
+            <p>Открой свой кристалл.</p>
             <a class="primary" href="/play/mines/">Играть <span aria-hidden="true">↗</span></a>
           </div>
         </section>
 
         <a class="feature-flight" href="/play/telefly/" data-stars-ok>
           <img src="/lobby/telefly.webp" alt="" width="508" height="508">
-          <span class="eyebrow">Поймай момент</span><h2>TeleFly</h2><p>Твой рейс.<br>Твоя точка выхода.</p><span class="flight-arrow"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
+          <span class="flight-kicker">На высоте</span><h2>TeleFly</h2><p>Выбирай момент выхода.</p><span class="flight-arrow"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
         </a>
         </div>
 
@@ -858,7 +973,7 @@
 
         <section class="catalog" id="games" aria-labelledby="games-title" tabindex="-1">
           <div class="catalog-head">
-            <div><h2 id="games-title">Все игры</h2><p class="catalog-caption">Fair Originals · Выбирай свой формат</p></div>
+            <div><h2 id="games-title">Все игры</h2><p class="catalog-caption">Быстрые раунды и игры с друзьями</p></div>
             <label class="search" hidden>
               <span class="search-icon" aria-hidden="true"></span>
               <span class="sr-only">Поиск по играм</span>
@@ -873,31 +988,31 @@
           </div>
           <p class="sr-only" id="search-status" role="status"></p>
           <div class="cards">
-            <a class="card" data-stars-ok data-category="instant" data-keywords="мины майнс mines кристаллы" href="/play/mines/" style="--cover-glow:#6633a4"><span class="game-tag">Стратегия</span>
+            <a class="card" data-stars-ok data-category="instant" data-keywords="мины майнс mines кристаллы" href="/play/mines/" style="--card-ink:#2e1d5e;--card-accent:#d1b3ff;--cover-glow:#6633a4"><span class="game-tag">Стратегия</span>
               <span class="cover"><img src="/lobby/mines.webp" alt="" width="508" height="508"></span>
               <div class="card-copy"><h3>Мины</h3><p>Кристаллы на минном поле</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-stars-ok data-category="instant" data-keywords="lucky cups стаканчики напёрстки" href="/play/lucky/" style="--cover-glow:#85501e"><span class="game-tag">Интуиция</span>
+            <a class="card" data-stars-ok data-category="instant" data-keywords="lucky cups стаканчики напёрстки" href="/play/lucky/" style="--card-ink:#58331c;--card-accent:#ffd68a;--cover-glow:#85501e"><span class="game-tag">Интуиция</span>
               <span class="cover"><img src="/lobby/lucky.webp" alt="" width="508" height="508"></span>
               <div class="card-copy"><h3>Стаканчики</h3><p>Угадайте, под каким стаканом шарик</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-stars-ok data-category="instant multiplayer" data-keywords="telefly самолёт самолет полёт полет краш" href="/play/telefly/" style="--cover-glow:#8e2f78;--cover-position:40%"><span class="game-tag">Реакция</span>
+            <a class="card" data-stars-ok data-category="instant multiplayer" data-keywords="telefly самолёт самолет полёт полет краш" href="/play/telefly/" style="--card-ink:#4c1b42;--card-accent:#ffb3df;--cover-glow:#8e2f78;--cover-position:40%"><span class="game-tag">Реакция</span>
               <span class="cover"><img src="/lobby/telefly.webp" alt="" width="508" height="508"></span>
               <div class="card-copy"><h3>TeleFly</h3><p>Заберите выигрыш до конца полёта</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-stars-ok data-category="instant" data-keywords="plinko плинко шары шарики" href="/play/plinko/" style="--cover-glow:#187468;--cover-position:33%"><span class="game-tag">Аркада</span>
+            <a class="card" data-stars-ok data-category="instant" data-keywords="plinko плинко шары шарики" href="/play/plinko/" style="--card-ink:#0c4545;--card-accent:#87f2de;--cover-glow:#187468;--cover-position:33%"><span class="game-tag">Аркада</span>
               <span class="cover"><img src="/lobby/plinko.webp" alt="" width="508" height="508" loading="lazy"></span>
               <div class="card-copy"><h3>Плинко</h3><p>Бросьте шарик и проследите за его путём</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="multiplayer" data-keywords="pvp колесо рулетка джекпот" href="/play/pvp/" style="--cover-glow:#8d343a"><span class="game-tag">Мультиплеер</span>
+            <a class="card" data-category="multiplayer" data-keywords="pvp колесо рулетка джекпот" href="/play/pvp/" style="--card-ink:#541f2d;--card-accent:#ffb4bc;--cover-glow:#8d343a"><span class="game-tag">Мультиплеер</span>
               <span class="cover"><img src="/lobby/pvp.webp" alt="" width="508" height="508" loading="lazy"></span>
               <div class="card-copy"><h3>PvP-колесо</h3><p>Общий розыгрыш с другими игроками</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="lottery" data-keywords="lottery лотерея 6/49 числа лото" href="/play/lottery/" style="--cover-glow:#314c9e"><span class="game-tag">6 из 49</span>
+            <a class="card" data-category="lottery" data-keywords="lottery лотерея 6/49 числа лото" href="/play/lottery/" style="--card-ink:#1c3166;--card-accent:#accdff;--cover-glow:#314c9e"><span class="game-tag">6 из 49</span>
               <span class="cover"><img src="/lobby/lottery.webp" alt="" width="508" height="508" loading="lazy"></span>
               <div class="card-copy"><h3>Лотерея 6/49</h3><p>Выберите шесть чисел для тиража</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="instant" data-keywords="пепе pepe футбол пенальти гол вратарь спорт очки" href="/play/pepe/" data-stars-ok style="--cover-glow:#3a6648"><span class="game-tag">Футбол</span>
+            <a class="card" data-category="instant" data-keywords="пепе pepe футбол пенальти гол вратарь спорт очки" href="/play/pepe/" data-stars-ok style="--card-ink:#25472b;--card-accent:#c4f99b;--cover-glow:#3a6648"><span class="game-tag">Футбол</span>
               <span class="cover cover--penalty"><img src="/play/pepe/keeper.webp" alt="" width="768" height="702" loading="lazy"></span>
               <div class="card-copy"><h3>Пенальти с Пепе</h3><p>Забивайте подряд и забирайте выигрыш</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
@@ -988,7 +1103,7 @@
       document.querySelector('#drawer-referral')?.removeAttribute('hidden')
       document.querySelector('#wallet-invite')?.removeAttribute('hidden')
       document.querySelector('#referral-banner')?.removeAttribute('hidden')
-      import('/telegram/webapp.js?v=ui-dashboard-20261201').catch(() => {
+      import('/telegram/webapp.js?v=color-home-20261202').catch(() => {
         status.textContent = 'Не удалось подключиться к Telegram. Откройте приложение заново.'
       })
     }
