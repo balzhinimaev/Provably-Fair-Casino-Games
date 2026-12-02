@@ -10,6 +10,8 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-Xmx512m"
       MINES_DEMO_PREVIEW_PLAYER_ID: "${MINES_DEMO_PREVIEW_PLAYER_ID:-}"
+      MINES_ADMIN_PLAYER_IDS: "${MINES_ADMIN_PLAYER_IDS:-}"
+      MINES_ADMIN_TELEGRAM_USERNAMES: "${MINES_ADMIN_TELEGRAM_USERNAMES:-frntdev}"
     restart: unless-stopped
   operator:
     ports: !override ["127.0.0.1:9090:9090"]

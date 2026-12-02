@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { russianError } from '../russianError'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
+import { PhClockCounterClockwise, PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
 import GameHud from './GameHud.vue'
+import HistoryDialog from './HistoryDialog.vue'
 import RoundStrip from './RoundStrip.vue'
 import GameBoard from './GameBoard.vue'
 import ControlsPanel from './ControlsPanel.vue'
@@ -21,12 +23,35 @@ import { hasSeenTutorial, markTutorialSeen } from '../onboarding'
 import { forceHideSplash, markAuthReady } from '../preload'
 import { loadBet, loadMineCount, saveBet, saveMineCount } from '../prefs'
 
-const { state, connected, fatalError, currency, clientSeed, setClientSeed, start, open, cashout } =
+const { state, connected, error, fatalError, currency, clientSeed, setClientSeed, start, open, cashout, history, requestHistory } =
   useMines()
 
 // App.vue only mounts this for a supported currency, so the rule is always present.
 const rule = computed(() => currencyRule(currency.value)!)
 const presets = computed(() => rule.value.presets)
+const historyOpen = ref(false)
+const historyFailed = ref(false)
+const historyReady = computed(() => connected.value && state.value != null)
+let historyTimer = 0
+
+function loadHistory() {
+  window.clearTimeout(historyTimer)
+  historyFailed.value = !historyReady.value
+  if (!historyReady.value) return
+  requestHistory()
+  historyTimer = window.setTimeout(() => (historyFailed.value = true), 8000)
+}
+
+watch([historyOpen, historyReady], ([open]) => {
+  if (open) loadHistory()
+  else window.clearTimeout(historyTimer)
+})
+watch(history, (rounds) => {
+  if (rounds) {
+    window.clearTimeout(historyTimer)
+    historyFailed.value = false
+  }
+})
 
 // Editable inputs for the NEXT round (used while there is no active round).
 // Hydrated from the player's last session so they aren't re-asked.
@@ -60,6 +85,13 @@ const balanceDisplay = computed(() => {
 // never derived. `next` is a projection and hides itself if it cannot reproduce
 // `current` — see multiplier.ts.
 const openedCount = computed(() => state.value?.cells.length ?? 0)
+const safeCount = computed(() => 25 - minesDisplay.value)
+const boardHint = computed(() => {
+  if (!state.value) return 'Подключение…'
+  if (!connected.value) return 'Переподключение…'
+  if (!isActive.value) return 'Выберите ставку и начните раунд.'
+  return openedCount.value ? 'Откройте ещё клетку или заберите выигрыш.' : 'Выберите клетку.'
+})
 
 const currentMultiplier = computed(() => {
   const cells = state.value?.cells
@@ -81,9 +113,9 @@ const primaryVariant = computed<'bet' | 'cashout'>(() => (isActive.value ? 'cash
 const primaryLabel = computed(() => {
   const s = state.value
   if (s && s.state === 'ACTIVE') {
-    return `Cashout ${formatPayout(s.settleAmount, rule.value)}`
+    return `Забрать ${formatPayout(s.settleAmount, rule.value)}`
   }
-  return 'Play'
+  return 'Начать раунд'
 })
 
 // The cash-out label ends in a payout amount, so append the TON icon after it.
@@ -103,7 +135,7 @@ function onBetSet(value: number) {
 const minesSheetOpen = ref(false)
 
 function onMinesSelect(n: number) {
-  mineCount.value = Math.min(24, Math.max(1, n))
+  mineCount.value = Math.min(24, Math.max(3, n))
   saveMineCount(mineCount.value)
   minesSheetOpen.value = false
 }
@@ -115,15 +147,20 @@ let toastTimer = 0
 function showToast(msg: string) {
   toastMsg.value = msg
   window.clearTimeout(toastTimer)
+  window.clearTimeout(historyTimer)
   toastTimer = window.setTimeout(() => (toastMsg.value = null), 2600)
 }
+
+watch(error, (message) => {
+  if (message && !fatalError.value) showToast(russianError(message))
+})
 
 /** Starts a round, guarding against an over-balance stake. Persists the choice. */
 function tryStart(amount: number, mines: number) {
   const minor = toMinor(amount, rule.value)
   const balance = state.value?.player.balance
   if (balance != null && minor > balance) {
-    showToast('Not enough balance — top up to play')
+    showToast('Недостаточно средств. Пополните баланс.')
     requestDeposit()
     return
   }
@@ -160,6 +197,7 @@ let capturedPlace = 0
 
 const boardCells = computed(() => (cleared.value ? [] : (state.value?.cells ?? [])))
 const boardMine = computed(() => (cleared.value ? null : mineIndex.value))
+const hiddenMines = computed(() => (cleared.value ? [] : (state.value?.mines ?? [])))
 
 watch(
   () => state.value?.state,
@@ -280,17 +318,17 @@ function onWinDismiss() {
 </script>
 
 <template>
-  <ErrorScreen v-if="fatalError" title="Session error" :detail="fatalError" />
+  <ErrorScreen v-if="fatalError" title="Ошибка сеанса" :detail="russianError(fatalError)" />
   <div v-else class="screen" :class="{ shake: shaking }">
-    <GameHud :balance="balanceDisplay">
+    <GameHud :balance="balanceDisplay" :currency="currency">
       <template #actions>
-        <button class="help press" type="button" aria-label="How to play" @click="onHelp">
+        <button class="help press" type="button" aria-label="Как играть" @click="onHelp">
           <PhQuestion :size="20" weight="bold" />
         </button>
         <button
           class="help press"
           type="button"
-          aria-label="Provably fair"
+          aria-label="Проверка честности"
           @click="fairnessOpen = true"
         >
           <PhShieldCheck :size="20" weight="bold" />
@@ -299,46 +337,67 @@ function onWinDismiss() {
       </template>
     </GameHud>
 
-    <RoundStrip
-      :active="isActive"
-      :current="currentMultiplier"
-      :next="nextProjection"
-      :mine-count="minesDisplay"
-      :first="firstMultiplier"
-    />
-
-    <div class="board-wrap">
-      <GameBoard
-        :cells="boardCells"
-        :mine-index="boardMine"
-        :interactive="isActive"
-        :celebrate="celebrate"
-        @open="onCellOpen"
+    <main class="game-layout" aria-label="Мины">
+      <section class="arena" aria-label="Минное поле">
+        <RoundStrip
+          :active="isActive"
+          :current="currentMultiplier"
+          :next="nextProjection"
+          :gems-found="isActive ? openedCount : 0"
+          :gems-total="safeCount"
+          :first="firstMultiplier"
+        />
+        <div class="board-wrap">
+          <GameBoard
+            :cells="boardCells"
+            :mine-index="boardMine"
+            :hidden-mines="hiddenMines"
+            :interactive="isActive && connected"
+            :celebrate="celebrate"
+            @open="onCellOpen"
+          />
+        </div>
+        <div class="board-caption">
+          <span>{{ boardHint }}</span>
+          <button class="history-button press" type="button" aria-haspopup="dialog" @click="historyOpen = true">
+            <PhClockCounterClockwise :size="17" weight="bold" aria-hidden="true" /> История
+          </button>
+        </div>
+      </section>
+      <ControlsPanel
+        :bet="betDisplay"
+        :bet-rule="rule"
+        :currency="currency"
+        :presets="presets"
+        :mine-count="minesDisplay"
+        :primary-label="primaryLabel"
+        :primary-show-currency="primaryShowCurrency"
+        :primary-variant="primaryVariant"
+        :inputs-disabled="isActive"
+        :primary-disabled="!connected || !state"
+        :show-repeat="showRepeat"
+        @bet-change="onBetChange"
+        @bet-set="onBetSet"
+        @open-mines="minesSheetOpen = true"
+        @primary="onPrimary"
+        @repeat="onRepeat"
       />
       <Transition name="toast">
-        <div v-if="toastMsg" class="toast">{{ toastMsg }}</div>
+        <div v-if="toastMsg" class="toast" role="status">{{ toastMsg }}</div>
       </Transition>
-    </div>
-
-    <ControlsPanel
-      :bet="betDisplay"
-      :presets="presets"
-      :mine-count="minesDisplay"
-      :primary-label="primaryLabel"
-      :primary-show-currency="primaryShowCurrency"
-      :primary-variant="primaryVariant"
-      :inputs-disabled="isActive"
-      :primary-disabled="!connected"
-      :show-repeat="showRepeat"
-      @bet-change="onBetChange"
-      @bet-set="onBetSet"
-      @open-mines="minesSheetOpen = true"
-      @primary="onPrimary"
-      @repeat="onRepeat"
-    />
+    </main>
 
     <FailOverlay v-if="failVisible" @dismiss="onFailDismiss" />
-    <CashoutOverlay v-if="winVisible" :amount="winAmount" @dismiss="onWinDismiss" />
+    <CashoutOverlay v-if="winVisible" :amount="winAmount" :currency="currency" @dismiss="onWinDismiss" />
+    <HistoryDialog
+      v-if="historyOpen"
+      :rounds="history"
+      :failed="historyFailed"
+      :currency="currency"
+      :rule="rule"
+      @close="historyOpen = false"
+      @retry="loadHistory"
+    />
     <TutorialOverlay v-if="tutorialOpen" @dismiss="onTutorialDismiss" />
     <FairnessModal
       v-if="fairnessOpen"
@@ -364,14 +423,74 @@ function onWinDismiss() {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100dvh;
-  overflow: hidden;
-  /* The backdrop is deliberately near-black and defocused so the tiles are the
-     brightest thing on screen. The scrim on top guarantees HUD contrast even if
-     the artwork is ever swapped for a busier one. */
-  background:
-    linear-gradient(180deg, rgba(11, 16, 23, 0.92) 0%, rgba(11, 16, 23, 0.35) 26%, rgba(11, 16, 23, 0.6) 100%),
-    var(--c-bg) url('/bg.webp') center / cover no-repeat;
+  min-height: 100dvh;
+  padding: var(--safe-top) clamp(10px, 3vw, 32px) max(12px, var(--safe-bottom));
+  isolation: isolate;
+  background: radial-gradient(ellipse at 30% 0%, #28251d 0%, transparent 48%), var(--mines-bg);
+}
+
+.game-layout {
+  position: relative;
+  width: min(100%, 66rem);
+  margin: 10px auto 0;
+  display: grid;
+  align-items: start;
+  gap: 10px;
+}
+
+.arena {
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--mines-line);
+  border-radius: var(--r-ctl);
+  background: var(--mines-surface);
+  box-shadow: inset 0 1px #ffffff0b, 0 16px 42px #0004;
+}
+
+.board-wrap {
+  position: relative;
+  width: min(100%, 24rem, max(14rem, calc(100dvh - 348px)));
+  aspect-ratio: 1;
+  margin: 5px auto;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, #1b2429, #101419 78%);
+  box-shadow: inset 0 1px 5px #06090b99, 0 0 0 1px #6a777833;
+}
+.board-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 7px 1px;
+  color: var(--mines-muted);
+  font-size: .8rem;
+}
+.history-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 40px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mines-accent);
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.history-button:hover { background: var(--mines-hover); }
+
+@media (min-width: 750px) {
+  .game-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(265px, 32%);
+    gap: 18px;
+    margin-block: clamp(14px, 2.75vh, 28px) auto;
+  }
+
+  .arena { padding: 14px; }
+  .board-wrap { width: min(100%, 33rem, max(17rem, calc(100dvh - 246px))); }
 }
 
 .help {
@@ -381,29 +500,14 @@ function onWinDismiss() {
   width: var(--tap);
   height: var(--tap);
   padding: 0;
-  border-radius: var(--r-chip);
-  border: 1px solid var(--c-line);
-  background: rgba(21, 30, 42, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--c-text-2);
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mines-muted);
   cursor: pointer;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .help {
-    background: var(--c-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-.board-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-}
+.help:hover { background: var(--mines-hover); color: var(--c-text); }
 
 .toast {
   position: absolute;
@@ -421,7 +525,8 @@ function onWinDismiss() {
   font-size: 13px;
   font-weight: 600;
   text-align: center;
-  white-space: nowrap;
+  width: max-content;
+  overflow-wrap: anywhere;
 }
 
 /* Enters and leaves in the same direction it lives, so a dismissal reads as the

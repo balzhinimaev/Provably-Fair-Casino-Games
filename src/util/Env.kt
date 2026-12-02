@@ -24,6 +24,19 @@ object Env {
     val tonBlockCacheTtl: Duration = env("TON_BLOCK_CACHE_SECONDS", "5").toLong().seconds
 
     val minesDemoPreviewPlayerId: String? = env("MINES_DEMO_PREVIEW_PLAYER_ID", "").ifBlank { null }
+    /** Operator player ids that receive the live Mines layout overlay. Comma-separated. */
+    val minesAdminPlayerIds: Set<String> = env("MINES_ADMIN_PLAYER_IDS", "")
+        .split(',')
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .toSet()
+    val minesAdminUsernames: Set<String> = env("MINES_ADMIN_TELEGRAM_USERNAMES", "frntdev")
+        .split(',')
+        .map { it.trim().removePrefix("@").lowercase() }
+        .filter { it.isNotEmpty() }
+        .toSet()
+    val minesAdminNotifyUrl: String? = env("MINES_ADMIN_NOTIFY_URL", "").ifBlank { null }
+    val minesAdminNotifySecret: String? = env("MINES_ADMIN_NOTIFY_SECRET", "").ifBlank { null }
 
     // TeleFly (crash) round pacing. The crash-point RTP/instant-bust are math
     // constants in CrashPoint.kt; these are operational tuning only.

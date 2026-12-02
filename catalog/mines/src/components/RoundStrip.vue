@@ -1,144 +1,85 @@
 <script setup lang="ts">
-// Replaces the old hero logo band. A phone in portrait has no room for
-// decoration above the board, so this slot now carries the one thing the player
-// could not previously see: what the round is currently worth, and what one
-// more pick would pay.
+import { computed } from 'vue'
+import { PhDiamond } from '@phosphor-icons/vue'
 
-defineProps<{
-  /** Round is running (multipliers are live). */
+const props = defineProps<{
   active: boolean
-  /** Cumulative multiplier from the engine, or null before the first pick. */
   current: number | null
-  /** Projected multiplier for one more safe pick, or null when unknown. */
   next: number | null
-  /** Mines in play, shown while idle so the risk is visible before betting. */
-  mineCount: number | string
-  /**
-   * What the first safe pick pays at the drafted mine count. Deliberately not
-   * the full-clear maximum: with 3 mines that is ×2231, a number no player will
-   * ever reach, and it would dominate the strip while telling them nothing
-   * about the trade-off they are actually making.
-   */
+  gemsFound: number
+  gemsTotal: number
   first: number | null
 }>()
+const projection = computed(() => props.active ? props.next : props.first)
 
-function fmt(m: number): string {
-  return `×${m.toFixed(2)}`
+function fmt(multiplier: number): string {
+  return `×${multiplier.toFixed(2)}`
 }
 </script>
 
 <template>
-  <div class="strip" :class="{ 'is-active': active }">
-    <template v-if="active">
-      <div class="now">
-        <span class="now__v tnum">{{ current == null ? '×1.00' : fmt(current) }}</span>
-        <span class="now__l">now</span>
-      </div>
-      <div v-if="next != null" class="next">
-        <span class="next__l">next pick</span>
-        <span class="next__v tnum">{{ fmt(next) }}</span>
-      </div>
-    </template>
-
-    <template v-else>
-      <div class="idle">
-        <span class="idle__k tnum">{{ mineCount }}</span>
-        <span class="idle__l">mines</span>
-      </div>
-      <div v-if="first != null" class="idle idle--right">
-        <span class="idle__l">first pick</span>
-        <span class="idle__k tnum">{{ fmt(first) }}</span>
-      </div>
-    </template>
+  <div class="strip" aria-live="polite">
+    <div class="metric">
+      <span class="metric__label">Кристаллы</span>
+      <span class="metric__value tnum">
+        <PhDiamond :size="16" weight="fill" aria-hidden="true" />
+        {{ gemsFound }}<span class="metric__total">/ {{ gemsTotal }}</span>
+      </span>
+      <progress :value="gemsFound" :max="gemsTotal" aria-label="Кристаллы" />
+    </div>
+    <div class="metric">
+      <span class="metric__label">Текущий</span>
+      <span class="metric__value tnum" :class="{ highlight: active }">{{ active ? fmt(current ?? 1) : '—' }}</span>
+    </div>
+    <div class="metric">
+      <span class="metric__label">{{ active ? 'Следующая клетка' : 'Первый кристалл' }}</span>
+      <span class="metric__value tnum">{{ projection == null ? '—' : fmt(projection) }}</span>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .strip {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 62px;
-  margin: 4px var(--pad-x) 0;
-  padding: 10px 16px;
-  border-radius: var(--r-ctl);
-  border: 1px solid var(--c-line);
-  background: rgba(21, 30, 42, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--mines-line);
 }
 
-.strip.is-active {
-  border-color: rgba(53, 208, 232, 0.32);
-}
-
-.now {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-width: 0;
-}
-
-.now__v {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--gem);
-  letter-spacing: -0.02em;
-}
-
-.now__l,
-.next__l,
-.idle__l {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
-}
-
-.next {
+.metric {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  min-width: 0;
+  padding: 7px clamp(6px, 2vw, 16px);
 }
-
-.next__v {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--c-text);
-}
-
-.idle {
+.metric__label { color: var(--mines-muted); font-size: clamp(.73rem, 2.4vw, .84rem); font-weight: 600; }
+.metric__value {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-}
-
-.idle--right {
-  justify-content: flex-end;
-}
-
-.idle__k {
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1;
+  gap: 4px;
   color: var(--c-text);
+  font-size: clamp(.92rem, 3.5vw, 1.32rem);
+  font-weight: 750;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
 }
+.metric__value svg { align-self: center; flex-shrink: 0; color: var(--gem); }
+.metric__total { color: var(--mines-muted); font-size: .8em; }
+.highlight { color: var(--gem); }
 
-.idle--right .idle__k {
-  color: var(--gem);
+progress {
+  width: min(100%, 5.5rem);
+  height: 4px;
+  accent-color: var(--gem);
+  appearance: none;
+  border: 0;
+  border-radius: 10px;
+  background: var(--mines-line);
+  overflow: hidden;
 }
-
-@media (prefers-reduced-transparency: reduce) {
-  .strip {
-    background: var(--c-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
+progress::-webkit-progress-bar { background: var(--mines-line); }
+progress::-webkit-progress-value { background: var(--gem); }
+progress::-moz-progress-bar { background: var(--gem); }
 </style>

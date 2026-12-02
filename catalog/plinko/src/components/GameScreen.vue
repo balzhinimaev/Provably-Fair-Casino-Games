@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { russianError } from '../russianError'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
 import GameHud from './GameHud.vue'
@@ -146,7 +147,7 @@ function tryDrop(): boolean {
   if (!connected.value || pending.value >= MAX_BURST) return true
   const minor = toMinor(bet.value, rule.value)
   if (displayedBalance.value != null && minor > displayedBalance.value) {
-    showToast('Not enough balance — top up to play')
+    showToast('Недостаточно средств. Пополните баланс.')
     requestDeposit()
     return false
   }
@@ -200,7 +201,7 @@ watch(error, (e) => {
   onPrimaryUp()
   const stake = inflightStakes.shift()
   if (stake != null && displayedBalance.value != null) displayedBalance.value += stake
-  showToast(e)
+  showToast(russianError(e))
 })
 
 // ── Splash / audio / tutorial ─────────────────────────────────────────────────
@@ -262,17 +263,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ErrorScreen v-if="fatalError" title="Session error" :detail="fatalError" />
+  <ErrorScreen v-if="fatalError" title="Ошибка сеанса" :detail="russianError(fatalError)" />
   <div v-else class="screen">
     <GameHud :balance="balanceDisplay">
       <template #actions>
-        <button class="icon-btn press" type="button" aria-label="How to play" @click="onHelp">
+        <button class="icon-btn press" type="button" aria-label="Как играть" @click="onHelp">
           <PhQuestion :size="20" weight="bold" />
         </button>
         <button
           class="icon-btn press"
           type="button"
-          aria-label="Provably fair"
+          aria-label="Проверка честности"
           @click="fairnessOpen = true"
         >
           <PhShieldCheck :size="20" weight="bold" />
@@ -297,6 +298,7 @@ onBeforeUnmount(() => {
 
     <ControlsPanel
       :bet="formatAmount(bet, rule)"
+      :bet-rule="rule"
       :presets="presets"
       :rows="rows"
       :risk="risk"

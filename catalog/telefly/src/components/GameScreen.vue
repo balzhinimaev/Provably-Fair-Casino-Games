@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { russianError } from '../russianError'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PhAirplaneTilt, PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
 import GameHud from './GameHud.vue'
@@ -62,13 +63,13 @@ const primaryVariant = computed<'bet' | 'cashout'>(() => (canCashout.value ? 'ca
 const primaryLabel = computed(() => {
   if (canCashout.value && bet.value) {
     const win = bet.value.placeAmount * liveMult.value
-    return `Cash Out ${formatPayout(win, rule.value)}`
+    return `Забрать ${formatPayout(win, rule.value)}`
   }
   if (phase.value === 'BETTING') {
-    return bet.value ? 'Bet placed - waiting for takeoff' : `Bet ${formatAmount(betDraft.value, rule.value)}`
+    return bet.value ? 'Ставка принята. Ждём взлёта' : `Поставить ${formatAmount(betDraft.value, rule.value)}`
   }
-  if (phase.value === 'FLYING') return bet.value?.status === 'CASHED' ? 'Cashed out' : 'Round in progress'
-  return 'Next round in a moment'
+  if (phase.value === 'FLYING') return bet.value?.status === 'CASHED' ? 'Выплата получена' : 'Раунд идёт'
+  return 'Скоро новый раунд'
 })
 
 // The label ends with an amount only for the Cash Out / Bet actions - show the TON icon then.
@@ -218,17 +219,17 @@ function onPrimary() {
 </script>
 
 <template>
-  <ErrorScreen v-if="fatalError" title="Session error" :detail="fatalError" />
+  <ErrorScreen v-if="fatalError" title="Ошибка сеанса" :detail="russianError(fatalError)" />
   <div v-else class="screen" :class="[phase.toLowerCase(), { shake: shaking }]">
     <div class="flight-bg"><FlightCanvas :live="live" /></div>
 
     <div class="ui">
       <GameHud :balance="balanceDisplay">
         <template #actions>
-          <button class="icon-btn press" type="button" aria-label="How to play" @click="onHelp">
+          <button class="icon-btn press" type="button" aria-label="Как играть" @click="onHelp">
             <PhQuestion :size="20" weight="bold" />
           </button>
-          <button class="icon-btn press" type="button" aria-label="Provably fair" @click="fairnessOpen = true">
+          <button class="icon-btn press" type="button" aria-label="Проверка честности" @click="fairnessOpen = true">
             <PhShieldCheck :size="20" weight="bold" />
           </button>
           <MuteButton :muted="muted" @toggle="onToggleMute" />
@@ -257,6 +258,7 @@ function onPrimary() {
 
       <ControlsPanel
         :bet="formatAmount(betDraft, rule)"
+        :bet-rule="rule"
         :presets="presets"
         :primary-label="primaryLabel"
         :primary-variant="primaryVariant"
@@ -264,6 +266,7 @@ function onPrimary() {
         :inputs-disabled="betDisabled"
         :primary-disabled="primaryDisabled"
         @bet-change="onBetChange"
+        @bet-set="onPreset"
         @preset="onPreset"
         @primary="onPrimary"
       />

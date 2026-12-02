@@ -4,7 +4,7 @@ import { formatPoolDec } from '../format'
 
 // The Pencil "Jackpot Main" plaque (node rwDSV), 1:1 with the current frame:
 // a glossy black plate with a muted-gold stroke and glow, the pool figure in
-// gold gradient with "Gram(TON)" sitting on its baseline. Nothing else.
+// gold gradient with "TON" sitting on its baseline. Nothing else.
 const props = defineProps<{
   /** Prize pool, nano. */
   pool: number
@@ -48,7 +48,7 @@ onUnmounted(() => cancelAnimationFrame(raf))
 <template>
   <div class="jp">
     <span class="jp__amount gold-grad-text tnum">{{ formatPoolDec(shown) }}</span>
-    <span class="jp__cur">Gram(TON)</span>
+    <span class="jp__cur">TON</span>
   </div>
 </template>
 

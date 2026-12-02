@@ -33,6 +33,15 @@ export const CURRENCY_RULES: Record<string, CurrencyRule> = {
     label: 'TON',
     presets: [0.5, 1, 5, 10],
   },
+  XTR: {
+    min: 10,
+    step: 1,
+    decimals: 0,
+    scale: 1,
+    payoutDecimals: 0,
+    label: '⭐',
+    presets: [10, 25, 50, 100],
+  },
 }
 
 export function currencyRule(code: string): CurrencyRule | null {
@@ -46,7 +55,7 @@ export function roundToStep(value: number, rule: CurrencyRule): number {
 
 /** Formats an amount, trimming a trailing ".0" (e.g. 100.0 -> "100", 0.1 -> "0.1"). */
 export function formatAmount(value: number, rule: CurrencyRule): string {
-  return value.toFixed(rule.decimals).replace(/\.0+$/, '')
+  return value.toFixed(rule.decimals).replace(/\.0+$/, '').replace('.', ',')
 }
 
 /** Major units (what the user sees) -> integer minor units (what the engine stores). */
@@ -61,5 +70,5 @@ export function fromMinor(minor: number, rule: CurrencyRule): number {
 
 /** Full payout amount with the currency's fixed precision (not trimmed). */
 export function formatPayout(minor: number, rule: CurrencyRule): string {
-  return fromMinor(minor, rule).toFixed(rule.payoutDecimals)
+  return fromMinor(minor, rule).toFixed(rule.payoutDecimals).replace('.', ',')
 }

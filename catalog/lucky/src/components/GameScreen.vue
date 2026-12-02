@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { russianError } from '../russianError'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
 import { config, requestDeposit } from '../config'
@@ -56,19 +57,19 @@ const resultAmount = computed(() =>
 )
 
 const primaryLabel = computed(() => {
-  if (idle.value && !connected.value) return 'Connecting'
+  if (idle.value && !connected.value) return 'Подключение'
   switch (phase.value) {
     case 'REVEAL':
-      return 'Remember the ball'
+      return 'Запомните, где шарик'
     case 'SHUFFLE':
-      return 'Watch the cups'
+      return 'Следите за стаканами'
     case 'READY':
-      return 'Pick a cup'
+      return 'Выберите стакан'
     case 'PICKED':
     case 'RESOLVE':
-      return 'Lifting the cup'
+      return 'Поднимаем стакан'
     default:
-      return 'Play'
+      return 'Играть'
   }
 })
 
@@ -149,8 +150,12 @@ function onSlot(index: number) {
 }
 
 function onBetChange(delta: number) {
+  onBetSet(bet.value + delta * rule.step)
+}
+
+function onBetSet(value: number) {
   if (!idle.value) return
-  const next = Math.max(rule.min, roundToStep(bet.value + delta * rule.step, rule))
+  const next = Math.max(rule.min, roundToStep(value, rule))
   if (next === bet.value) return
   bet.value = next
   sound.playTick()
@@ -198,7 +203,7 @@ function onApplySeed(seed: string) {
 </script>
 
 <template>
-  <ErrorScreen v-if="fatalError" title="Session error" :detail="fatalError" />
+  <ErrorScreen v-if="fatalError" title="Ошибка сеанса" :detail="russianError(fatalError)" />
   <div v-else class="screen">
     <canvas
       ref="canvas"
@@ -216,13 +221,13 @@ function onApplySeed(seed: string) {
     <div class="chrome">
       <GameHud :balance="balanceDisplay">
         <template #actions>
-          <button class="act press" type="button" aria-label="How to play" @click="helpOpen = true">
+          <button class="act press" type="button" aria-label="Как играть" @click="helpOpen = true">
             <PhQuestion :size="20" weight="bold" />
           </button>
           <button
             class="act press"
             type="button"
-            aria-label="Provably fair"
+            aria-label="Проверка честности"
             @click="fairnessOpen = true"
           >
             <PhShieldCheck :size="20" weight="bold" />
@@ -235,6 +240,7 @@ function onApplySeed(seed: string) {
 
       <ControlsPanel
         :bet="betDisplay"
+        :bet-rule="rule"
         :to-win="toWinDisplay"
         :show-bet="idle"
         :bet-disabled="!idle"
@@ -242,6 +248,7 @@ function onApplySeed(seed: string) {
         :primary-label="primaryLabel"
         :primary-active="primaryActive"
         @bet-change="onBetChange"
+        @bet-set="onBetSet"
         @slot="onSlot"
         @primary="onPrimary"
       />

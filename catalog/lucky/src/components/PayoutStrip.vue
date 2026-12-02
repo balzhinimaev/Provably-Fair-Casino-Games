@@ -14,21 +14,21 @@ defineProps<{
        the player should be able to see that without doing the arithmetic. -->
   <div class="strip">
     <div class="cell">
-      <span class="cell__l">pays</span>
-      <span class="cell__v tnum">2.00x</span>
+      <span class="cell__l">Выплата</span>
+      <span class="cell__v tnum">×2,00</span>
     </div>
 
     <span class="sep" aria-hidden="true" />
 
     <div class="cell">
-      <span class="cell__l">chance</span>
-      <span class="cell__v tnum">1 in 3</span>
+      <span class="cell__l">Шанс</span>
+      <span class="cell__v tnum">1 из 3</span>
     </div>
 
     <span class="sep" aria-hidden="true" />
 
     <div class="cell">
-      <span class="cell__l">to win</span>
+      <span class="cell__l">Возможный выигрыш</span>
       <span class="cell__v cell__v--win">
         <span class="tnum">{{ toWin }}</span>
         <TonIcon :size="13" />

@@ -34,7 +34,7 @@ export function loadMineCount(fallback: number): number {
   try {
     const raw = localStorage.getItem(MINES_KEY)
     const n = raw ? parseInt(raw, 10) : NaN
-    return Number.isFinite(n) && n >= 1 && n <= 24 ? n : fallback
+    return Number.isFinite(n) && n >= 3 && n <= 24 ? n : fallback
   } catch {
     return fallback
   }

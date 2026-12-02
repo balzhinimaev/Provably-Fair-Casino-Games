@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
-import { PhArrowCounterClockwise, PhBomb, PhMinus, PhPlus } from '@phosphor-icons/vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { PhArrowCounterClockwise, PhBomb, PhCaretDown, PhMinus, PhPlus } from '@phosphor-icons/vue'
 import PrimaryButton from './PrimaryButton.vue'
 import TonIcon from './TonIcon.vue'
+import { roundToStep, toMinor, type CurrencyRule } from '../currency'
 
-defineProps<{
+const props = defineProps<{
   bet: string
+  betRule: CurrencyRule
+  currency: string
   presets: number[]
   mineCount: number | string
   primaryLabel: string
@@ -27,14 +30,46 @@ const emit = defineEmits<{
   repeat: []
 }>()
 
+const betDraft = ref<string | null>(null)
+const typedBet = computed(() => {
+  const text = betDraft.value?.trim() ?? ''
+  if (!/^(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)$/.test(text)) return null
+
+  const value = Number(text.replace(',', '.'))
+  if (!Number.isFinite(value) || value < props.betRule.min ||
+      roundToStep(value, props.betRule) !== value ||
+      !Number.isSafeInteger(toMinor(value, props.betRule))) return null
+  return value
+})
+const invalidBet = computed(() => betDraft.value !== null && typedBet.value === null)
+
+function commitBet() {
+  if (props.inputsDisabled || betDraft.value === null) return true
+  const value = typedBet.value
+  if (value === null) return false
+  betDraft.value = null
+  emit('betSet', value)
+  return true
+}
+
+watch(() => props.inputsDisabled, (disabled) => {
+  if (disabled) betDraft.value = null
+})
+
 // Press-and-hold the bet steppers to keep changing the amount; a single tap
 // still fires once. Repeats accelerate slightly after the initial hold delay.
 let holdDelay = 0
 let holdRepeat = 0
 
+function changeBet(delta: number) {
+  commitBet()
+  betDraft.value = null
+  emit('betChange', delta)
+}
+
 function startHold(delta: number) {
   stopHold()
-  emit('betChange', delta)
+  changeBet(delta)
   holdDelay = window.setTimeout(() => {
     holdRepeat = window.setInterval(() => emit('betChange', delta), 70)
   }, 360)
@@ -51,7 +86,8 @@ onBeforeUnmount(stopHold)
 </script>
 
 <template>
-  <div class="panel">
+  <section class="panel" aria-labelledby="controls-title">
+    <h2 id="controls-title">{{ inputsDisabled ? 'Ход раунда' : 'Настройки раунда' }}</h2>
     <!-- Setup row: everything that defines the next round. Locked, and visibly
          so, while a round is running — the stake can no longer be changed. -->
     <div class="setup" :class="{ locked: inputsDisabled }">
@@ -59,9 +95,10 @@ onBeforeUnmount(stopHold)
         <button
           class="step press"
           type="button"
-          aria-label="Decrease bet"
+          aria-label="Уменьшить ставку"
           :disabled="inputsDisabled"
           @pointerdown.prevent="startHold(-1)"
+          @click="($event.detail === 0) && changeBet(-1)"
           @pointerup="stopHold"
           @pointerleave="stopHold"
           @pointercancel="stopHold"
@@ -70,19 +107,34 @@ onBeforeUnmount(stopHold)
         </button>
 
         <div class="amount">
-          <span class="amount__l">bet</span>
+          <span class="amount__l">Ставка</span>
           <span class="amount__row">
-            <span class="amount__v tnum">{{ bet }}</span>
-            <TonIcon :size="13" />
+            <input
+              class="amount__v amount__input tnum"
+              type="text"
+              :inputmode="betRule.decimals ? 'decimal' : 'numeric'"
+              aria-label="Сумма ставки"
+              :aria-invalid="invalidBet"
+              :title="`Минимум: ${betRule.min.toLocaleString('ru-RU')}. Знаков после запятой: ${betRule.decimals}.`"
+              :style="{ width: `${Math.max(3, (betDraft ?? bet).length)}ch` }"
+              :value="betDraft ?? bet"
+              :disabled="inputsDisabled"
+              @input="betDraft = ($event.target as HTMLInputElement).value"
+              @blur="commitBet"
+              @keydown.enter.prevent="commitBet() && ($event.target as HTMLInputElement).blur()"
+              @keydown.esc.prevent="betDraft = null; ($event.target as HTMLInputElement).blur()"
+            />
+            <TonIcon :size="13" :currency="currency" />
           </span>
         </div>
 
         <button
           class="step press"
           type="button"
-          aria-label="Increase bet"
+          aria-label="Увеличить ставку"
           :disabled="inputsDisabled"
           @pointerdown.prevent="startHold(1)"
+          @click="($event.detail === 0) && changeBet(1)"
           @pointerup="stopHold"
           @pointerleave="stopHold"
           @pointercancel="stopHold"
@@ -95,22 +147,27 @@ onBeforeUnmount(stopHold)
         class="mines press"
         type="button"
         :disabled="inputsDisabled"
-        :aria-label="`Mines: ${mineCount}`"
+        :aria-label="`Мины: ${mineCount}`"
+        aria-haspopup="dialog"
         @click="emit('openMines')"
       >
         <PhBomb :size="17" weight="fill" />
-        <span class="mines__n tnum">{{ mineCount }}</span>
+        <span class="amount">
+          <span class="amount__l">Мины</span>
+          <span class="mines__n tnum">{{ mineCount }}</span>
+        </span>
+        <PhCaretDown :size="13" weight="bold" aria-hidden="true" />
       </button>
     </div>
 
-    <div class="presets">
+    <div v-if="!inputsDisabled" class="presets" role="group" aria-label="Быстрый выбор ставки">
       <button
         v-for="p in presets"
         :key="p"
         class="preset press tnum"
         type="button"
         :disabled="inputsDisabled"
-        @click="emit('betSet', p)"
+        @click="betDraft = null; emit('betSet', p)"
       >
         {{ p }}
       </button>
@@ -119,8 +176,8 @@ onBeforeUnmount(stopHold)
         class="preset press repeat"
         type="button"
         :disabled="primaryDisabled"
-        aria-label="Repeat last bet"
-        @click="emit('repeat')"
+        aria-label="Повторить ставку"
+        @click="betDraft = null; emit('repeat')"
       >
         <PhArrowCounterClockwise :size="17" weight="bold" />
       </button>
@@ -128,25 +185,30 @@ onBeforeUnmount(stopHold)
 
     <PrimaryButton
       :label="primaryLabel"
+      :currency="currency"
       :show-currency="primaryShowCurrency"
       :variant="primaryVariant"
-      :disabled="primaryDisabled"
-      @click="emit('primary')"
+      :disabled="primaryDisabled || invalidBet"
+      @click="commitBet() && emit('primary')"
     />
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .panel {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  padding: 12px var(--pad-x);
-  padding-bottom: calc(var(--safe-bottom) + 14px);
+  gap: 8px;
+  padding: 10px;
   width: 100%;
-  background: var(--c-bg-2);
-  border-top: 1px solid var(--c-line);
+  min-width: 0;
+  background: var(--mines-surface);
+  border: 1px solid var(--mines-line);
+  border-radius: var(--r-ctl);
+  box-shadow: inset 0 1px #ffffff0b, 0 16px 42px #0004;
 }
+
+.panel h2 { margin: 0 0 3px; color: var(--c-text); font-size: 1rem; letter-spacing: -.02em; }
 
 /* ── setup row ────────────────────────────────────────────────────────────── */
 .setup {
@@ -157,18 +219,19 @@ onBeforeUnmount(stopHold)
 }
 
 .setup.locked {
-  opacity: 0.45;
+  opacity: 0.68;
 }
 
 .stake {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 5px;
   border-radius: var(--r-ctl);
-  background: var(--c-surface);
-  border: 1px solid var(--c-line);
+  background: var(--mines-control);
+  border: 1px solid var(--mines-line);
 }
 
 .step {
@@ -176,12 +239,12 @@ onBeforeUnmount(stopHold)
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--tap);
-  height: var(--tap);
+  width: 38px;
+  height: 38px;
   border: none;
   border-radius: 10px;
-  background: var(--c-brand-soft);
-  color: var(--c-brand);
+  background: transparent;
+  color: var(--c-text);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -200,11 +263,9 @@ onBeforeUnmount(stopHold)
 }
 
 .amount__l {
-  font-size: 10px;
+  font-size: .73rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
+  color: var(--mines-muted);
   line-height: 1;
 }
 
@@ -213,10 +274,11 @@ onBeforeUnmount(stopHold)
   align-items: center;
   gap: 5px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .amount__v {
-  font-size: 21px;
+  font-size: 1.18rem;
   font-weight: 700;
   color: var(--c-text);
   line-height: 1;
@@ -226,18 +288,48 @@ onBeforeUnmount(stopHold)
   text-overflow: ellipsis;
 }
 
+.amount__input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  font-family: inherit;
+  text-align: center;
+  text-overflow: clip;
+  cursor: text;
+}
+
+.amount__input:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.amount__input[aria-invalid="true"] {
+  border-bottom: 2px solid #ff7777;
+}
+
+.amount__input:disabled {
+  border-color: transparent;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+  cursor: default;
+}
+
+
 .mines {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 74px;
-  padding: 0 14px;
-  border: 1px solid var(--c-line);
+  min-width: 90px;
+  padding: 0 8px;
+  border: 1px solid var(--mines-line);
   border-radius: var(--r-ctl);
-  background: var(--c-surface);
-  color: var(--c-lose);
+  background: var(--mines-control);
+  color: var(--mines-muted);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -264,12 +356,12 @@ onBeforeUnmount(stopHold)
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 40px;
+  height: 38px;
   padding: 0 4px;
-  border: 1px solid var(--c-line);
-  border-radius: 10px;
-  background: var(--c-surface);
-  color: var(--c-text-2);
+  border: 1px solid var(--mines-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -288,6 +380,13 @@ onBeforeUnmount(stopHold)
 .repeat {
   flex: 0 0 auto;
   width: 44px;
-  color: var(--c-brand);
+  color: var(--mines-muted);
+}
+
+.step:not(:disabled):hover, .preset:not(:disabled):hover, .mines:not(:disabled):hover { background: var(--mines-hover); }
+
+@media (min-width: 750px) {
+  .panel { padding: 16px; gap: 12px; }
+  .panel h2 { font-size: 1.15rem; }
 }
 </style>

@@ -83,30 +83,29 @@ async function copy(text?: string | null) {
       <header class="head">
         <div class="title">
           <PhShieldCheck :size="20" weight="fill" />
-          Provably Fair
+          Проверка честности
         </div>
-        <button class="x press" type="button" aria-label="Close" @click="emit('close')">
+        <button class="x press" type="button" aria-label="Закрыть" @click="emit('close')">
           <PhX :size="18" weight="bold" />
         </button>
       </header>
 
       <div class="body">
         <p class="lead">
-          The cup hiding the ball is locked in <strong>before</strong> you pick, and you can prove it.
-          The winning cup comes from a hash of three seeds - none of which any single party controls.
+          Стакан с шариком определяется <strong>до вашего выбора</strong>. Результат вычисляется из трёх независимых значений.
         </p>
 
         <ol class="how">
-          <li><b>Server seed</b> - secret, ours. You get its <b>SHA-256 hash</b> up front (the sealed envelope).</li>
-          <li><b>Client seed</b> - yours. Change it any time below; the next round uses it.</li>
-          <li><b>TON seed</b> - a public TON block hash neither of us can predict.</li>
-          <li>At round end we reveal the server seed. Recompute the hash and the cup must match.</li>
+          <li><b>Секрет сервера.</b> Перед раундом сервер публикует его хеш SHA-256.</li>
+          <li><b>Клиентское число.</b> Вы можете изменить его для следующего раунда.</li>
+          <li><b>Хеш блока TON.</b> Публичное значение, которое нельзя заранее выбрать.</li>
+          <li>Когда раунд завершится, сервер раскроет секрет. По нему можно вычислить стакан с шариком.</li>
         </ol>
 
         <div class="formula">hash = HMAC_SHA256(serverSeed, "clientSeed : tonSeed : nonce")</div>
 
         <section class="block">
-          <div class="block__label">Your client seed</div>
+          <div class="block__label">Ваше клиентское число</div>
           <div class="seedrow">
             <input
               v-model="seedInput"
@@ -116,61 +115,60 @@ async function copy(text?: string | null) {
               :disabled="locked"
               maxlength="64"
             />
-            <button class="ghost press" type="button" aria-label="New client seed" :disabled="locked" @click="regenerate">
+            <button class="ghost press" type="button" aria-label="Создать новое клиентское число" :disabled="locked" @click="regenerate">
               <PhArrowsClockwise :size="18" weight="bold" />
             </button>
           </div>
           <button class="apply" type="button" :disabled="locked || !seedDirty || !seedValid" @click="applySeed">
-            {{ locked ? 'Locked during a round' : 'Apply &amp; reconnect' }}
+            {{ locked ? 'Недоступно во время раунда' : 'Применить и переподключиться' }}
           </button>
         </section>
 
         <section class="block">
-          <div class="block__label">This round</div>
+          <div class="block__label">Текущий раунд</div>
           <dl class="kv">
             <div class="row" @click="copy(fairness?.serverSeedHash)">
-              <dt>Server seed (hash)</dt>
+              <dt>Хеш секрета сервера</dt>
               <dd>{{ short(fairness?.serverSeedHash) || '-' }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.clientSeed)">
-              <dt>Client seed</dt>
+              <dt>Клиентское число</dt>
               <dd>{{ short(fairness?.clientSeed) }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.tonSeed)">
-              <dt>TON seed</dt>
+              <dt>Хеш блока TON</dt>
               <dd>{{ short(fairness?.tonSeed) }}</dd>
             </div>
             <div class="row">
-              <dt>Nonce (round)</dt>
+              <dt>Номер раунда (nonce)</dt>
               <dd>{{ fairness?.nonce ?? '-' }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.serverSeed)">
-              <dt>Server seed</dt>
+              <dt>Секрет сервера</dt>
               <dd :class="{ sealed: !fairness?.serverSeed }">
                 <PhLock v-if="!fairness?.serverSeed" :size="13" weight="fill" />
-                {{ fairness?.serverSeed ? short(fairness.serverSeed) : 'revealed at round end' }}
+                {{ fairness?.serverSeed ? short(fairness.serverSeed) : 'будет раскрыт после раунда' }}
               </dd>
             </div>
           </dl>
         </section>
 
         <section class="block">
-          <div class="block__label">Verify</div>
+          <div class="block__label">Проверить</div>
           <button class="verify" type="button" :disabled="!canVerify || verifying" @click="verify">
-            {{ verifying ? 'Verifying' : canVerify ? 'Recompute this round' : 'Play a round to verify' }}
+            {{ verifying ? 'Проверяем' : canVerify ? 'Проверить этот раунд' : 'Сыграйте раунд для проверки' }}
           </button>
           <div v-if="result" class="result">
             <div class="badge" :class="{ ok: result.commitmentOk, bad: !result.commitmentOk }">
               <component :is="result.commitmentOk ? PhCheckCircle : PhXCircle" :size="15" weight="fill" />
-              {{ result.commitmentOk ? 'Commitment matches' : 'Commitment mismatch' }}
+              {{ result.commitmentOk ? 'Хеш совпадает' : 'Хеш не совпадает' }}
             </div>
-            <div class="cupline">Ball was under cup <b>{{ result.cup + 1 }}</b></div>
+            <div class="cupline">Шарик был под стаканом № <b>{{ result.cup + 1 }}</b></div>
           </div>
         </section>
 
         <p class="foot">
-          The math is open source. Paste the server seed, client seed and nonce into any
-          independent HMAC-SHA256 calculator to confirm the hash yourself.
+          Формула открыта. Для независимой проверки подставьте указанные значения в калькулятор HMAC-SHA256.
         </p>
       </div>
     </div>

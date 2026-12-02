@@ -2,6 +2,7 @@ package api
 
 import game.lottery.model.LotteryTicket
 import game.mines.model.MinesGame
+import game.penalty.PenaltyGame
 import game.plinko.model.PlinkoGame
 import game.pvp.model.PvpGame
 import game.shell.model.ShellGame
@@ -15,6 +16,7 @@ object GameCatalog {
         GameDto(TeleFlyGame.GAME.value),
         GameDto(PlinkoGame.GAME.value),
         GameDto(PvpGame.GAME.value),
-        GameDto(LotteryTicket.GAME.value)
+        GameDto(LotteryTicket.GAME.value),
+        GameDto(PenaltyGame.GAME.value)
     )
 }

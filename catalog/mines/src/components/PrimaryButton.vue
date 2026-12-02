@@ -3,6 +3,7 @@ import TonIcon from './TonIcon.vue'
 
 defineProps<{
   label: string
+  currency?: string
   /** Colour carries the meaning of the action: 'bet' commits money, 'cashout'
    *  takes it back. The player should never have to read the label to tell. */
   variant: 'bet' | 'cashout'
@@ -23,7 +24,7 @@ const emit = defineEmits<{ click: [] }>()
     @click="emit('click')"
   >
     <span class="btn__label">{{ label }}</span>
-    <TonIcon v-if="showCurrency" :size="17" />
+    <TonIcon v-if="showCurrency" :size="17" :currency="currency" />
   </button>
 </template>
 
@@ -34,7 +35,7 @@ const emit = defineEmits<{ click: [] }>()
   justify-content: center;
   gap: 7px;
   width: 100%;
-  height: 56px;
+  min-height: 50px;
   border: none;
   border-radius: var(--r-ctl);
   cursor: pointer;
@@ -49,17 +50,17 @@ const emit = defineEmits<{ click: [] }>()
 /* The label is dark-on-bright rather than white-on-bright: at these
    saturations white text sits at ~2.6:1 and fails AA, dark ink clears 8:1. */
 .bet {
-  background: var(--c-brand);
-  box-shadow: var(--sh-cta);
+  background: var(--mines-metal);
+  color: #231e15;
+  box-shadow: inset 0 1px #fff7, 0 3px 10px #09090855;
 }
 
 .cashout {
   background: var(--c-win);
-  box-shadow: var(--sh-win);
 }
 
-.bet:not(:disabled):active {
-  background: var(--c-brand-press);
+.bet:not(:disabled):hover {
+  background: #f2d9a6;
 }
 
 .cashout:not(:disabled):active {

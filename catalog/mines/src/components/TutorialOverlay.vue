@@ -13,24 +13,24 @@ const emit = defineEmits<{ dismiss: [] }>()
 const STEPS = [
   {
     icon: PhCurrencyCircleDollar,
-    title: 'Set your bet',
-    body: 'Use the minus and plus keys, or tap a quick amount.',
+    title: 'Выберите ставку',
+    body: 'Измените ставку кнопками «−» и «+» или выберите готовую сумму.',
   },
   {
     icon: PhBomb,
-    title: 'Choose mines',
-    body: 'More mines pay more per pick, and blow up sooner.',
+    title: 'Выберите число мин',
+    body: 'Чем больше мин, тем выше множитель и риск проиграть.',
   },
-  { icon: PhPlay, title: 'Tap Play', body: 'Your stake is locked in and the round starts.' },
+  { icon: PhPlay, title: 'Начните раунд', body: 'После начала раунда ставку изменить нельзя.' },
   {
     icon: PhDiamond,
-    title: 'Reveal gems',
-    body: 'Every safe tile raises your multiplier. The strip up top shows what one more pick pays.',
+    title: 'Открывайте кристаллы',
+    body: 'Каждый кристалл увеличивает множитель. Вверху виден множитель для следующего кристалла.',
   },
   {
     icon: PhCoins,
-    title: 'Cash out in time',
-    body: 'Take the money before you hit a mine. Hit one and the stake is gone.',
+    title: 'Заберите выигрыш вовремя',
+    body: 'Заберите выигрыш до попадания на мину. Если откроете мину, ставка проиграет.',
   },
 ] as const
 
@@ -47,7 +47,7 @@ function next() {
 <template>
   <div class="tut">
     <div class="card">
-      <button class="skip press" type="button" @click="emit('dismiss')">Skip</button>
+      <button class="skip press" type="button" @click="emit('dismiss')">Пропустить</button>
 
       <Transition name="step" mode="out-in">
         <div :key="step" class="body">
@@ -62,7 +62,7 @@ function next() {
       </div>
 
       <button class="next press" type="button" @click="next">
-        {{ isLast ? 'Got it' : 'Next' }}
+        {{ isLast ? 'Понятно' : 'Далее' }}
       </button>
     </div>
   </div>

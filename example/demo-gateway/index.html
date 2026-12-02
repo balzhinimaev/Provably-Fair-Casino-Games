@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#110e1a">
+  <meta name="theme-color" content="#0b1112">
   <link rel="icon" href="data:,">
   <title>Fair Casino — Игровое лобби</title>
   <style>
@@ -15,7 +15,7 @@
       --muted: #b6aac7;
       --accent: #be9bff;
       --line: #ffffff13;
-      --sidebar: 14.25rem;
+      --topbar-height: 4.4rem;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body, h1, h2, h3, p { margin: 0; }
@@ -23,20 +23,27 @@
     button, input { font: inherit; }
     [hidden] { display: none !important; }
     :focus-visible { outline: 3px solid #d9c3ff; outline-offset: 4px; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-height) + .75rem); }
+    html:has(.sidebar[open], .provider-player[open]) { overflow: hidden; }
     .skip {
-      position: fixed; top: .75rem; left: .75rem; z-index: 5;
+      position: fixed; top: .75rem; left: .75rem; z-index: 40;
       padding: .65rem 1rem; border-radius: .5rem; background: #fff; color: #15101f;
       transform: translateY(-160%);
     }
     .skip:focus { transform: none; }
-    .shell { min-height: 100vh; display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+    .shell { min-height: 100vh; }
     .sidebar {
-      position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column;
-      background: #15111f; border-right: 1px solid var(--line); padding: 1.3rem 1rem;
+      position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0;
+      width: min(23rem, calc(100% - 1.5rem)); max-width: none;
+      height: 100%; height: 100dvh; max-height: none;
+      color: inherit; background: #181121; border: 0; border-right: 1px solid #b58cff38;
+      box-shadow: 1rem 0 3rem #09060f66; overflow: hidden;
     }
+    .sidebar[open] { animation: slide-in .23s ease-out; }
+    .sidebar::backdrop { background: #090611b8; animation: fade-in .23s ease-out; }
+    @keyframes slide-in { from { transform: translateX(-100%); } }
+    @keyframes fade-in { from { opacity: 0; } }
     .brand { display: inline-flex; align-items: center; gap: .68rem; width: fit-content; font-size: 1.13rem; font-weight: 780; letter-spacing: -.035em; }
-    .sidebar .brand { margin: .1rem .55rem 2.35rem; }
     .brand-mark {
       display: grid; place-items: center; width: 2.15rem; height: 2.15rem;
       border-radius: .65rem; color: #190b2b; background: #bb96ff; box-shadow: inset 0 0 0 1px #ffffff4a;
@@ -45,30 +52,126 @@
       content: ''; width: 1.28rem; height: 1.28rem; background: currentColor;
       clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0 50%, 36% 36%);
     }
-    .sidebar nav { display: grid; gap: .38rem; }
-    .sidebar nav a {
-      display: flex; align-items: center; gap: .73rem;
-      padding: .72rem .78rem; border: 1px solid transparent; border-radius: .65rem;
-      color: var(--muted); font-size: .89rem; font-weight: 620;
+    .drawer-panel { display: flex; flex-direction: column; height: 100%; }
+    .drawer-head {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: max(.8rem, env(safe-area-inset-top)) 1rem .8rem; border-bottom: 1px solid var(--line);
     }
-    .sidebar nav a:hover, .sidebar nav a[aria-current] { color: #f6efff; background: #2a1e40; border-color: #b58cff24; }
-    .nav-icon { color: #c5a4ff; width: 1.15rem; text-align: center; font-size: 1.2rem; line-height: 1; }
-    .demo-note { margin-top: auto; padding: .85rem .75rem .15rem; border-top: 1px solid var(--line); }
-    .demo-note strong { display: block; color: #e9dcff; font-size: .83rem; }
-    .demo-note p { margin-top: .22rem; color: var(--muted); font-size: .76rem; }
+    .drawer-scroll {
+      flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+      padding: .9rem 1rem max(1rem, env(safe-area-inset-bottom));
+    }
+    .menu-button {
+      display: inline-grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem;
+      padding: 0; border: 1px solid #b58cff38; border-radius: .72rem;
+      color: #e9d9ff; background: #241a33; cursor: pointer;
+    }
+    .menu-button:hover { background: #34234b; border-color: #c9a9ff88; }
+    .menu-glyph, .close-glyph { position: relative; display: block; width: 1.1rem; height: 1rem; }
+    .menu-glyph::before, .close-glyph::before, .close-glyph::after {
+      content: ''; position: absolute; inset: calc(50% - 1px) 0 auto; height: 2px;
+      border-radius: 2px; background: currentColor;
+    }
+    .menu-glyph::before { box-shadow: 0 -.34rem currentColor, 0 .34rem currentColor; }
+    .close-glyph::before { transform: rotate(45deg); }
+    .close-glyph::after { transform: rotate(-45deg); }
+    .drawer-group + .drawer-group { margin-top: 1rem; padding-top: .95rem; border-top: 1px solid var(--line); }
+    .drawer-group h2 { margin: 0 .25rem .55rem; color: #cdbde0; font-size: .88rem; font-weight: 700; }
+    .drawer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    .drawer-links a {
+      display: flex; align-items: center; gap: .5rem; min-height: 2.75rem;
+      padding: .42rem .55rem; border: 1px solid transparent; border-radius: .62rem;
+      color: #eadff5; background: #ffffff08; font-size: .9rem; font-weight: 650; line-height: 1.25;
+    }
+    .drawer-links a:hover, .drawer-links a[aria-current] { color: #fff; background: #34234b; border-color: #b58cff66; }
+    .drawer-shortcuts a { background: #2b1d3d; border-color: #b58cff35; }
+    .drawer-links img { width: 1.8rem; height: 1.8rem; flex: none; border-radius: .38rem; object-fit: cover; }
     .content { min-width: 0; }
     .topbar {
-      height: 4.4rem; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 30; background: #15111f;
+      height: var(--topbar-height); display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--line); padding-inline: clamp(1.1rem, 3vw, 2.6rem);
     }
-    .top-label { color: #e8ddf8; font-size: .91rem; font-weight: 690; }
-    .topbar .brand { display: none; }
+    .topbar-start { display: flex; align-items: center; gap: .75rem; }
+    .topbar-end { position: relative; margin-left: auto; display: flex; align-items: center; justify-content: flex-end; }
     .demo-chip {
       display: inline-flex; align-items: center; gap: .46rem; padding: .38rem .7rem;
       border: 1px solid #be9bff32; border-radius: .55rem;
       color: #e7d7ff; background: #231932; font-size: .76rem; font-weight: 650; white-space: nowrap;
     }
     .demo-chip::before { content: ''; width: .43rem; height: .43rem; border-radius: 50%; background: #c69aff; }
+    .wallet-widget { position: relative; }
+    .wallet-chip {
+      cursor: pointer; display: inline-flex; align-items: center; gap: .5rem;
+      min-height: 2.35rem; padding: .32rem .72rem .32rem .78rem;
+      border: 1px solid #be9bff42; border-radius: .7rem;
+      color: #f4ecff; background: linear-gradient(180deg, #2c2042, #1d152c);
+      font-size: .86rem; font-weight: 740; letter-spacing: -.02em; white-space: nowrap;
+    }
+    .wallet-chip:hover, .wallet-chip[aria-expanded="true"] { border-color: #c9a9ff88; }
+    .wallet-chip-caret { color: #cbb9e4; font-size: .7rem; }
+    .wallet-menu {
+      position: absolute; z-index: 20; top: calc(100% + .45rem); right: 0;
+      width: min(18.5rem, calc(100vw - 1.7rem));
+      padding: .9rem .95rem; border: 1px solid #d8baff2e; border-radius: .85rem;
+      background: #1b1528; box-shadow: 0 .8rem 2rem #09060f88;
+      display: grid; gap: .7rem;
+    }
+    .wallet-menu-balance strong { display: block; color: var(--muted); font-size: .72rem; font-weight: 650; }
+    .wallet-menu-ton { margin-top: .18rem; font-size: 1.28rem; font-weight: 760; letter-spacing: -.03em; }
+    .wallet-menu-rub { margin-top: .12rem; color: #d4c6e8; font-size: .86rem; }
+    .account-switch { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+    .account-switch button {
+      min-height: 2.15rem; border-radius: .5rem; border: 1px solid #ffffff18;
+      background: #120e1c; color: #dbcfea; font-size: .8rem; font-weight: 680;
+    }
+    .account-switch button[aria-pressed="true"] {
+      color: #180c28; background: #c5a3ff; border-color: transparent;
+    }
+    .stars-packs { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .35rem; }
+    .wallet-menu button, .wallet-page button, .deposit-copy {
+      cursor: pointer; min-height: 2.35rem; padding: .5rem .75rem; border-radius: .55rem;
+      border: 1px solid #b58cff44; background: #2a1e40; color: inherit; font-weight: 680;
+    }
+    .wallet-menu button:hover, .wallet-page button:hover, .deposit-copy:hover { border-color: #c9a9ff75; }
+    .wallet-menu .primary-action, .wallet-page .primary-action {
+      background: #c5a3ff; color: #180c28; border-color: transparent; font-weight: 750;
+    }
+    .wallet-menu .primary-action:hover, .wallet-page .primary-action:hover { background: #d7baff; }
+    .wallet-tabs { display: flex; gap: .4rem; margin: 1.1rem 0 1.15rem; }
+    .wallet-tabs a {
+      display: inline-flex; align-items: center; min-height: 2.2rem; padding: .35rem .8rem;
+      border: 1px solid #ffffff15; border-radius: .52rem; color: #dbcfea; background: #1d1729; font-size: .82rem; font-weight: 650;
+    }
+    .wallet-tabs a[aria-current] { color: #f7edff; border-color: #bd95ff55; background: #37244f; }
+    .deposit-card {
+      display: grid; gap: 0; border: 1px solid #d8baff24; border-radius: .9rem; overflow: hidden; background: #1a1526;
+    }
+    .deposit-row {
+      display: grid; gap: .22rem; padding: .9rem 1rem; border-top: 1px solid var(--line);
+    }
+    .deposit-row:first-child { border-top: 0; }
+    .deposit-row span { color: var(--muted); font-size: .74rem; font-weight: 650; }
+    .deposit-row strong { font-size: .95rem; font-weight: 720; letter-spacing: -.02em; }
+    .deposit-address {
+      display: flex; align-items: start; justify-content: space-between; gap: .7rem;
+    }
+    .deposit-address code {
+      min-width: 0; word-break: break-all; color: #efe6ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; line-height: 1.45;
+    }
+    .deposit-copy { flex: none; }
+    .wallet-hint { margin-top: .9rem; color: var(--muted); font-size: .8rem; }
+    .wallet-msg { min-height: 1.2em; color: #cbb9e4; font-size: .8rem; }
+    .wallet-field { display: grid; gap: .35rem; font-size: .78rem; color: var(--muted); }
+    .wallet-field input {
+      min-height: 2.4rem; padding: .55rem .75rem; border-radius: .55rem; border: 1px solid #ffffff18;
+      background: #120e1c; color: inherit;
+    }
+    .withdraw-form { display: grid; gap: .7rem; max-width: 28rem; }
+    .wallet-back { display: inline-flex; color: #d4c6e8; font-size: .84rem; font-weight: 650; margin-bottom: .55rem; }
+    .wallet-page { max-width: 36rem; }
+    .wallet-page h1 { font-size: clamp(1.55rem, 3vw, 2rem); letter-spacing: -.04em; }
     .page { max-width: 87rem; margin-inline: auto; padding: 1.9rem clamp(1.1rem, 3vw, 2.6rem) 2.5rem; }
     .telegram-status { margin-bottom: 1rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: .65rem; background: #231932; }
     .hero {
@@ -94,7 +197,7 @@
       font-size: .88rem; font-weight: 750; box-shadow: 0 .35rem 1.5rem #160e2b54;
     }
     .primary:hover { background: #d7baff; }
-    .catalog { margin-top: 2.2rem; scroll-margin-top: 1.25rem; }
+    .catalog { margin-top: 2.2rem; }
     .catalog-head { display: flex; align-items: center; justify-content: space-between; gap: .85rem 1.1rem; flex-wrap: wrap; }
     .catalog h2 { font-size: clamp(1.65rem, 3vw, 2.18rem); line-height: 1.08; letter-spacing: -.05em; }
     .search {
@@ -122,11 +225,13 @@
       transition: border-color .18s ease, transform .18s ease;
     }
     .card:hover { transform: translateY(-3px); border-color: #c9a9ff86; }
+    .card[data-filtered-out] { display: none; }
     .cover {
       position: relative; display: block; overflow: hidden; aspect-ratio: 1.86;
       background: radial-gradient(ellipse at 57% 55%, var(--cover-glow), #160f22 82%);
     }
     .cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center var(--cover-position, 50%); }
+    .cover--penalty img { object-fit: contain; object-position: center bottom; }
     .cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 60%, #130e1c56); }
     .card-copy { position: relative; flex: 1; min-height: 4.78rem; padding: .78rem 2.88rem .83rem .85rem; }
     .card h3 { color: #faf7ff; font-size: clamp(.97rem, 1.6vw, 1.13rem); line-height: 1.2; letter-spacing: -.025em; }
@@ -137,22 +242,161 @@
     }
     .card:hover .card-arrow { background: #bc96fb; color: #160b25; }
     .empty { color: var(--muted); padding: 1.7rem 1rem; border: 1px dashed #bf9eef3b; border-radius: .72rem; }
+    .provider-games .search { width: min(100%, 22rem); }
+    .provider-caption { margin-top: .3rem; color: var(--muted); font-size: .87rem; }
+    .provider-results { margin: .95rem 0 .6rem; color: var(--muted); font-size: .78rem; }
+    .provider-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+    .provider-card {
+      appearance: none; display: flex; flex-direction: column; min-width: 0; padding: 0;
+      overflow: hidden; text-align: start; cursor: pointer; color: inherit;
+      border: 1px solid #d8baff28; border-radius: .85rem; background: #21172e;
+      transition: border-color .18s ease, background-color .18s ease;
+    }
+    .provider-card:hover, .provider-card:focus-visible { border-color: #c9a9ffae; background: #2b1c3d; }
+    .provider-card[aria-disabled="true"] { cursor: progress; }
+    .provider-cover {
+      position: relative; isolation: isolate; display: block; flex: none; width: 100%; aspect-ratio: 4 / 5;
+      background: radial-gradient(ellipse at 20% 15%, #7c48be, transparent 64%),
+        linear-gradient(145deg, #36224f, #1b132b 65%, #46417b);
+    }
+    .provider-cover img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+    .provider-cover::after {
+      content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none;
+      background: linear-gradient(transparent 61%, #140d21a6);
+    }
+    .provider-play-icon {
+      position: absolute; z-index: 1; right: .54rem; bottom: .54rem;
+      display: grid; place-items: center; width: 2rem; height: 2rem;
+      border-radius: 50%; background: #d7baff; color: #211133; box-shadow: 0 .16rem .64rem #11091d95;
+    }
+    .provider-play-icon::before {
+      content: ''; margin-left: .12rem;
+      border-block: .32rem solid transparent; border-left: .52rem solid currentColor;
+    }
+    .provider-card-feedback {
+      position: absolute; z-index: 1; bottom: .66rem; left: .54rem; right: 2.78rem;
+      width: fit-content; max-width: calc(100% - 3.18rem); padding: .26rem .38rem;
+      border-radius: .34rem; background: #180f28; color: #f5eaff; font-size: .72rem; line-height: 1.2;
+    }
+    .provider-card-copy { display: grid; align-content: start; gap: .24rem; padding: .62rem .7rem .72rem; }
+    .provider-card-name { font-size: .91rem; font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; }
+    .provider-card-studio { color: #c8b5df; font-size: .74rem; line-height: 1.2; overflow-wrap: anywhere; }
+    .provider-more { display: flex; margin: .95rem auto 0; cursor: pointer; border: 0; }
+    @media (max-width: 860px) { .provider-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .provider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } }
+    .provider-player {
+      position: fixed; inset: 0; margin: auto; padding: 0;
+      width: 100%; height: 100%; max-width: none; max-height: none;
+      border: 0; color: inherit; background: #15111f; overflow: hidden;
+    }
+    .provider-player[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .provider-player-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+      padding: max(.45rem, env(safe-area-inset-top)) .65rem .45rem; border-bottom: 1px solid var(--line);
+    }
+    .provider-player-external {
+      padding: .4rem .5rem; border: 0; background: transparent;
+      color: #e9d9ff; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer;
+    }
+    .provider-player-external:disabled { opacity: .55; cursor: default; }
+    .provider-player iframe { display: block; width: 100%; height: 100%; border: 0; background: #110e1a; }
+    .lobby-help { display: grid; gap: .55rem; margin-top: 2rem; }
+    .lobby-help h2 { font-size: 1.4rem; margin-bottom: .2rem; }
+    .lobby-help details { padding: .75rem .9rem; border: 1px solid var(--line); border-radius: .7rem; background: #1b1528; }
+    .lobby-help summary { cursor: pointer; font-weight: 700; }
+    .lobby-help p { margin-top: .5rem; color: var(--muted); max-width: 65ch; }
     .footer { margin-top: 1.75rem; border-top: 1px solid var(--line); padding-top: .95rem; color: var(--muted); font-size: .76rem; }
+    .referral-banner {
+      display: flex; align-items: center; gap: .85rem; margin-top: 1.05rem;
+      padding: .9rem 1rem; border: 1px solid #c9a6ff44; border-radius: .95rem;
+      background:
+        radial-gradient(circle at 0 0, #4a2d74, transparent 42%),
+        linear-gradient(105deg, #2a1c42, #1b1528 58%);
+    }
+    .referral-banner:hover { border-color: #d8baff88; }
+    .referral-banner-mark {
+      flex: none; display: grid; place-items: center; width: 2.55rem; height: 2.55rem;
+      border-radius: .75rem; background: #c5a3ff; color: #180c28; font-size: 1.15rem; font-weight: 800;
+    }
+    .referral-banner strong { display: block; letter-spacing: -.03em; }
+    .referral-banner-copy { color: #d8c8ea; font-size: .84rem; }
+    .referral-banner-go { margin-left: auto; color: #e7d6ff; font-size: 1.15rem; }
+    .referral-page { max-width: 40rem; }
+    .referral-kicker {
+      color: #d3b8ff; font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase;
+    }
+    .referral-page h1 {
+      margin-top: .4rem; max-width: 16ch;
+      font-size: clamp(1.85rem, 5vw, 2.55rem); line-height: 1.02; letter-spacing: -.05em;
+    }
+    .referral-lead { margin-top: .75rem; max-width: 38rem; color: #ddd0ee; }
+    .referral-rewards { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-top: 1.15rem; }
+    .referral-rewards article {
+      padding: 1rem 1rem .95rem; border: 1px solid #d8baff2a; border-radius: .95rem;
+      background: radial-gradient(circle at 0 0, #3d2760, #1b1528 58%);
+    }
+    .referral-rewards span { color: var(--muted); font-size: .74rem; font-weight: 700; }
+    .referral-rewards strong { display: block; margin-top: .15rem; font-size: 1.85rem; letter-spacing: -.045em; line-height: 1; }
+    .referral-rewards p { margin-top: .4rem; color: #d0c0e4; font-size: .8rem; }
+    .referral-share {
+      margin-top: 1rem; padding: 1.05rem 1rem 1rem; border: 1px solid #c9a6ff40; border-radius: 1rem;
+      background:
+        radial-gradient(circle at 100% 0, #4a2f72 0, transparent 36%),
+        #191321;
+    }
+    .referral-code-label { color: var(--muted); font-size: .74rem; font-weight: 700; }
+    .referral-code {
+      margin-top: .15rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: clamp(1.55rem, 5vw, 2.05rem); font-weight: 720; letter-spacing: .16em;
+    }
+    .referral-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+    .referral-actions button { cursor: pointer; min-height: 2.55rem; padding: .55rem .9rem; border-radius: .62rem; font-weight: 740; }
+    .referral-page .primary-action { background: #c5a3ff; color: #180c28; border: 0; }
+    .referral-page .primary-action:hover { background: #d7baff; }
+    .referral-actions .secondary-action { border: 1px solid #b58cff44; background: #2a1e40; color: inherit; }
+    .referral-actions .secondary-action:hover { border-color: #c9a9ff75; }
+    .referral-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin: 1rem 0 0; }
+    .referral-stats div { padding: .75rem .75rem .7rem; border: 1px solid var(--line); border-radius: .8rem; background: #1b1528; }
+    .referral-stats dt { color: var(--muted); font-size: .72rem; font-weight: 650; }
+    .referral-stats dd { margin: .2rem 0 0; font-size: 1.15rem; font-weight: 760; letter-spacing: -.03em; }
+    .referral-steps { counter-reset: referral-step; list-style: none; padding: 0; margin: 1.15rem 0 0; display: grid; gap: .5rem; }
+    .referral-steps li {
+      display: grid; grid-template-columns: 1.75rem 1fr; column-gap: .7rem; align-items: start;
+      padding: .75rem .85rem; border: 1px solid var(--line); border-radius: .8rem; background: #1b1528;
+    }
+    .referral-steps li::before {
+      counter-increment: referral-step; content: counter(referral-step);
+      grid-row: span 2; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+      border-radius: 50%; background: #c5a3ff; color: #180c28; font-size: .78rem; font-weight: 800;
+    }
+    .referral-steps strong { font-size: .92rem; }
+    .referral-steps span { color: var(--muted); font-size: .8rem; }
+    .referral-note { margin-top: .85rem; color: var(--muted); font-size: .78rem; }
+    .referral-friends { margin-top: 1.35rem; }
+    .referral-friends h2 { font-size: 1.25rem; letter-spacing: -.03em; }
+    .referral-list { list-style: none; padding: 0; margin: .65rem 0 0; display: grid; gap: .45rem; }
+    .referral-friend {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .72rem .8rem; border: 1px solid var(--line); border-radius: .8rem; background: #1b1528;
+    }
+    .referral-friend > span:first-child { min-width: 0; flex: 1; }
+    .referral-friend b { display: block; font-weight: 730; overflow-wrap: anywhere; }
+    .referral-friend small { color: var(--muted); font-size: .75rem; }
+    .referral-pill {
+      flex: none; padding: .22rem .55rem; border-radius: 999px;
+      background: #2e2342; color: #eadcff; font-size: .72rem; font-weight: 720;
+    }
+    .referral-pill[data-status="rewarded"] { background: #c5a3ff; color: #180c28; }
+    .referral-empty { margin-top: .65rem; color: var(--muted); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     @media (min-width: 1510px) {
       .hero { min-height: 24rem; }
     }
     @media (max-width: 1050px) {
-      :root { --sidebar: 11.25rem; }
-      .sidebar { padding-inline: .65rem; }
-      .sidebar .brand { margin-inline: .42rem; }
       .hero { min-height: 19rem; }
     }
     @media (max-width: 820px) {
-      .shell { display: block; }
-      .sidebar, .top-label { display: none; }
-      .topbar { height: 3.8rem; }
-      .topbar .brand { display: inline-flex; }
+      :root { --topbar-height: 3.8rem; }
       .page { padding-top: 1rem; }
     }
     @media (max-width: 605px) {
@@ -173,48 +417,448 @@
       .card p { font-size: .72rem; }
       .filters { margin-block: .82rem; }
       .filters button { padding-inline: .6rem; }
+      .deposit-address { flex-direction: column; }
+      .referral-rewards { grid-template-columns: 1fr; }
+      .referral-actions { flex-direction: column; }
+      .referral-actions button { width: 100%; }
     }
-    @media (max-width: 410px) { .search { flex-basis: 100%; } }
+    @media (max-width: 410px) {
+      .search { flex-basis: 100%; }
+      .topbar-start, .topbar .brand { gap: .45rem; }
+      .topbar .brand { font-size: 1rem; }
+      .topbar .brand-mark { width: 1.75rem; height: 1.75rem; }
+    }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
+      .sidebar[open], .sidebar::backdrop { animation: none; }
       .card { transition: none; }
       .card:hover { transform: none; }
     }
+
+    /* Fair Casino UI v2: dashboard, editorial game tiles and app navigation. */
+    :root { font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0b1112; color: #f3f7f6; --muted: #91a5a1; --accent: #bdff63; --line: #ffffff10; --topbar-height: 4.7rem; }
+    body { background: #0b1112; }
+    .ui-icon { width: 1.35rem; height: 1.35rem; flex: none; vertical-align: middle; }
+    :focus-visible { outline-color: #bdff63; }
+    .topbar { background: #0b1112f2; backdrop-filter: blur(16px); border-bottom: 1px solid #ffffff0a; padding-inline: max(1.1rem, calc((100% - 72rem)/2)); gap: .75rem; }
+    .brand { font-size: 1.12rem; letter-spacing: -.05em; font-weight: 850; gap: .6rem; }
+    .brand-mark { width: 2rem; height: 2rem; background: #bdff63; border-radius: .65rem; color: #142314; box-shadow: none; }
+    .brand-subtitle { display: block; font-size: .53rem; color: #81958e; text-transform: uppercase; letter-spacing: .24em; line-height: 1.4; margin-top: .16rem; }
+    .topbar #open-navigation { display: none; }
+    .menu-button { background: #172121; border-color: #ffffff0d; color: #b7c8c3; border-radius: .8rem; }
+    .menu-button:hover { background: #283932; border-color: #bdff6350; }
+    .demo-chip { background: #1b2620; color: #bccebd; border-color: #ffffff10; font-size: .68rem; }
+    .demo-chip::before { background: #bdff63; }
+    .wallet-chip { min-height: 2.6rem; border-radius: 999px; background: #192321; border-color: #ffffff10; color: #eff7ee; font-variant-numeric: tabular-nums; }
+    .wallet-chip-caret { color: #bdff63; }
+    .wallet-chip:hover { border-color: #bdff6370; }
+    .page { max-width: 74rem; padding: 1.65rem 1rem 7rem; }
+    .welcome-row { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
+    .eyebrow { color: #91a5a1; font-size: .67rem; text-transform: uppercase; letter-spacing: .14em; font-weight: 700; }
+    .welcome-row h1 { margin-top: .35rem; font-size: clamp(1.65rem, 3.5vw, 2.5rem); font-weight: 750; line-height: 1.15; letter-spacing: -.055em; }
+    .fair-label { display: flex; align-items: center; gap: .4rem; color: #adbea9; font-size: .72rem; white-space: nowrap; }
+    .fair-label .ui-icon { width: 1rem; height: 1rem; color: #bdff63; }
+    .account-overview { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 1rem; margin-bottom: 1.3rem; padding: 1.25rem 1.4rem; border-radius: 1.25rem; border: 1px solid #bdff6324; background: radial-gradient(ellipse at 90% 0, #bdff6312, transparent 70%), #15201c; }
+    .account-overview > div:first-child, .menu-profile > div { min-width: 0; }
+    .overview-balance { display: block; margin-top: .25rem; font-size: clamp(1.65rem, 5vw, 2.2rem); font-weight: 760; letter-spacing: -.055em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .overview-actions { display: flex; gap: .5rem; }
+    .overview-actions a { display: inline-flex; gap: .4rem; align-items: center; justify-content: center; min-height: 2.8rem; padding: .65rem 1rem; border-radius: .75rem; font-size: .8rem; font-weight: 750; background: #26332c; }
+    .overview-actions .deposit-cta { background: #bdff63; color: #182410; }
+    .overview-actions .ui-icon { width: 1rem; height: 1rem; }
+    .featured-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 1rem; }
+    .hero { min-height: 19rem; border-radius: 1.4rem; background: #162621; border-color: #ffffff14; box-shadow: none; }
+    .hero-art { width: 77%; object-position: 60% 48%; opacity: .9; }
+    .hero::after { background: linear-gradient(90deg, #162621 0%, #162621e8 28%, #16262130 80%), linear-gradient(0deg,#162621 0%,transparent 60%); }
+    .hero-copy { padding: 1.65rem; max-width: 27rem; }
+    .hero-kicker { display: inline-block; padding: .35rem .55rem; margin-bottom: 1rem; border: 1px solid #d5efca29; border-radius: .4rem; color: #d3ebc6; font-size: .59rem; letter-spacing: .11em; text-transform: uppercase; font-weight: 700; }
+    .hero h2 { font-size: clamp(2.2rem,4vw,3.8rem); line-height: 1; letter-spacing: -.055em; font-weight: 800; }
+    .hero p { color: #b0c1b6; max-width: 16rem; font-size: .82rem; line-height: 1.6; margin-top: .8rem; }
+    .primary { min-height: 2.8rem; padding: .65rem 1.1rem; margin-top: 1.1rem; background: #bdff63; color: #17230e; border-radius: .7rem; box-shadow: none; font-size: .8rem; }
+    .primary:hover { background: #d0ff93; }
+    .feature-flight { position: relative; display: flex; flex-direction: column; justify-content: end; overflow: hidden; min-height: 19rem; border-radius: 1.4rem; background: #20202f; border: 1px solid #ffffff14; padding: 1.6rem; isolation: isolate; }
+    .feature-flight img { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+    .feature-flight::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg,#151621 3%,#151621b0 40%,transparent 100%); }
+    .feature-flight .eyebrow { color: #d4c3eb; }
+    .feature-flight h2 { font-size: 2rem; letter-spacing: -.045em; margin-top: .35rem; }
+    .feature-flight p { font-size: .78rem; color: #bcb3cf; max-width: 15rem; }
+    .feature-flight .flight-arrow { position: absolute; right: 1.2rem; bottom: 1.6rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #ffffff14; }
+    .referral-banner { margin-top: 1rem; padding: 1rem 1.15rem; border-radius: 1rem; border-color: #ffffff0d; background: #141d1d; gap: .9rem; }
+    .referral-banner:hover { border-color: #bdff6350; }
+    .referral-banner-mark { background: #293624; color: #bdff63; width: 2.6rem; height: 2.6rem; border-radius: .8rem; }
+    .referral-banner strong { font-size: .88rem; }
+    .referral-banner-copy { display: block; color: #94a69f; font-size: .75rem; margin-top: .22rem; }
+    .referral-banner-go { color: #bdff63; }
+    .catalog { margin-top: 2rem; }
+    .catalog-head { align-items: center; }
+    .catalog h2 { font-size: 1.5rem; letter-spacing: -.04em; }
+    .catalog-caption { color: #81968e; font-size: .76rem; margin-top: .3rem; }
+    .search { min-height: 2.75rem; background: #141e1d; border: 1px solid #ffffff0c; border-radius: .8rem; min-width: 15rem; }
+    .search-icon { border-color: #91a59a; }
+    .search-icon::after { background: #91a59a; }
+    .search input { font-size: 1rem; }
+    .search input::placeholder { color: #849a91; }
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 1.1rem 0; padding-bottom: .15rem; }
+    .filters button { min-height: 2.6rem; flex: none; padding: .5rem .95rem; border-radius: 999px; background: #141e1d; border: 1px solid #ffffff0a; color: #99afa4; font-size: .76rem; }
+    .filters button[aria-pressed="true"] { background: #bdff63; color: #182410; border-color: transparent; }
+    .cards { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 1rem; }
+    .card { position: relative; isolation: isolate; aspect-ratio: .83; border-radius: 1.2rem; border: 1px solid #ffffff12; background: #15201e; }
+    .card:hover { border-color: #bdff6380; }
+    .cover { position: absolute; z-index: -2; inset: 0; aspect-ratio: auto; background: radial-gradient(ellipse at 50% 35%, var(--cover-glow), #132019 95%); }
+    .cover img { width: 100%; height: 83%; object-position: center var(--cover-position,35%); }
+    .cover::after { background: linear-gradient(0deg,#0d1816 0%,#0d1816ee 17%,#0d181645 45%,transparent 70%); }
+    .card-copy { display: flex; flex-direction: column; justify-content: end; flex: 1; padding: 1rem; min-height: 0; }
+    .card h3 { font-size: 1.05rem; font-weight: 750; color: #f2f7f3; padding-right: 1.2rem; }
+    .card p { font-size: .68rem; color: #a3b6ad; line-height: 1.4; max-width: 90%; }
+    .card-arrow { display: grid; right: .75rem; top: auto; bottom: 2.6rem; width: 1.4rem; height: 1.4rem; background: none; color: #bdff63; font-size: 1.1rem; }
+    .card:hover .card-arrow { background: none; color: #e2ffc5; }
+    .game-tag { position: absolute; top: .7rem; left: .7rem; border: 1px solid #ffffff18; background: #0b171caa; backdrop-filter: blur(8px); padding: .25rem .4rem; border-radius: .35rem; color: #dce8df; font-size: .51rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 750; }
+    .bottom-nav { position: fixed; z-index: 31; bottom: max(.8rem,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: .35rem; width: min(28rem, calc(100% - 1.5rem)); padding: .45rem; border: 1px solid #ffffff16; border-radius: 1.3rem; background: #1a2623f5; backdrop-filter: blur(20px); box-shadow: 0 8px 40px #00000065; }
+    .bottom-nav a, .bottom-nav button { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-width: 0; min-height: 3.35rem; border: 0; border-radius: .9rem; padding: .4rem; background: transparent; color: #8da49a; cursor: pointer; font-size: .6rem; font-weight: 650; }
+    .bottom-nav [aria-current], .bottom-nav button[aria-expanded="true"] { color: #bdff63; background: #bdff6310; }
+    .bottom-nav a:hover, .bottom-nav button:hover { color: #d8f6c2; }
+    .sidebar { inset: 0 0 0 auto; width: min(26rem,100%); background: #101a18; border: 0; border-left: 1px solid #ffffff12; }
+    .sidebar[open] { animation: menu-reveal .2s ease-out; }
+    @keyframes menu-reveal { from { transform: translateX(100%); } }
+    .sidebar::backdrop { background: #020907b8; backdrop-filter: blur(5px); }
+    .drawer-head { padding: 1.15rem; }
+    .drawer-scroll { padding: 1rem 1.15rem max(1.5rem,env(safe-area-inset-bottom)); }
+    .menu-profile { display: flex; gap: .8rem; align-items: center; padding: .1rem 0 1.2rem; }
+    .profile-avatar { display: grid; place-items: center; flex: none; width: 3rem; height: 3rem; background: #24352b; color: #bdff63; border-radius: 1rem; font-size: 1.25rem; font-weight: 750; }
+    .menu-profile strong { display: block; font-size: 1.1rem; letter-spacing: -.03em; overflow-wrap: anywhere; }
+    .menu-profile p { margin-top: .2rem; color: #87a092; font-size: .72rem; }
+    .drawer-group h2 { color: #7d978a; text-transform: uppercase; letter-spacing: .12em; font-size: .6rem; margin: .25rem 0 .65rem; }
+    .drawer-shortcuts { grid-template-columns: 1fr; gap: .3rem; }
+    .drawer-links a { min-height: 3rem; border-radius: .8rem; color: #c4d5cc; background: #ffffff03; font-size: .83rem; border: 1px solid #ffffff06; padding: .65rem .75rem; }
+    .drawer-shortcuts a { gap: .8rem; }
+    .drawer-links a:hover, .drawer-links a[aria-current] { background: #bdff6310; border-color: #bdff6322; color: #bdff63; }
+    .drawer-links img { width: 2rem; height: 2rem; border-radius: .5rem; }
+    .drawer-group + .drawer-group { margin-top: 1.2rem; padding-top: 1.15rem; }
+    .menu-balance { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .95rem; margin-bottom: 1.3rem; border: 1px solid #bdff6320; background: #1b2c21; border-radius: 1rem; }
+    .menu-balance small { display: block; font-size: .65rem; color: #91a98f; }
+    .menu-balance strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+    .menu-balance a { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .7rem; color: #16220f; background: #bdff63; }
+    .wallet-menu { background: #16211e; border-color: #ffffff14; border-radius: 1rem; box-shadow: 0 12px 40px #0009; }
+    .wallet-menu button, .wallet-page button, .deposit-copy, .referral-actions .secondary-action { background: #22352a; border-color: #ffffff14; color: #e2eddf; border-radius: .75rem; min-height: 2.75rem; }
+    .wallet-menu .primary-action, .wallet-page .primary-action, .referral-page .primary-action, .account-switch button[aria-pressed="true"] { background: #bdff63; color: #16220f; }
+    .wallet-menu .primary-action:hover, .wallet-page .primary-action:hover, .referral-page .primary-action:hover { background: #d0ff93; }
+    .account-switch button { background: #0e1714; }
+    .wallet-menu-rub, .wallet-back, .wallet-msg { color: #a5bba9; }
+    .wallet-tabs a { background: #182820; color: #a9beb0; border-radius: .7rem; min-height: 2.75rem; }
+    .wallet-tabs a[aria-current] { background: #bdff6314; border-color: #bdff6335; color: #bdff63; }
+    .wallet-page, .referral-page { margin-inline: auto; padding-top: .5rem; }
+    .wallet-field input { min-height: 3rem; font-size: 1rem; color: #f0f7ef; background: #101a15; border-color: #ffffff18; border-radius: .7rem; }
+    .deposit-card, .referral-share, .referral-rewards article { background: #16241c; border-color: #ffffff12; border-radius: 1.15rem; }
+    .deposit-address code { color: #d9e8d2; }
+    .referral-kicker { color: #bdff63; }
+    .referral-lead, .referral-rewards p { color: #a9bdaa; }
+    .referral-stats div, .referral-steps li, .referral-friend { background: #142019; border-color: #ffffff10; }
+    .referral-steps li::before, .referral-pill[data-status="rewarded"] { background: #bdff63; color: #182410; }
+    .referral-pill { background: #283c2b; color: #c2d5bd; }
+    .referral-code { color: #d8ffae; }
+    .lobby-help { margin-top: 2rem; }
+    .lobby-help h2 { font-size: 1.15rem; letter-spacing: -.03em; }
+    .lobby-help details { background: #111c18; border-radius: .9rem; padding: 1rem; }
+    .lobby-help summary { color: #b8cbbc; font-size: .8rem; }
+    .lobby-help p { font-size: .8rem; }
+    .footer { color: #6f897b; font-size: .65rem; margin-top: 1.5rem; }
+    .telegram-status { background: #1d2a20; border-color: #bdff6325; color: #c8d8c1; font-size: .8rem; }
+    .empty { border-color: #bdff6320; }
+    @media (max-width: 800px) { .cards { grid-template-columns: repeat(3,minmax(0,1fr)); } .feature-flight { min-height: 17rem; } .hero { min-height: 17rem; } }
+    @media (max-width: 605px) {
+      :root { --topbar-height: 4.2rem; }
+      .topbar { padding-inline: 1rem; }
+      .page { padding: 1rem 1rem 7rem; }
+      .welcome-row { margin-bottom: 1rem; }
+      .welcome-row h1 { font-size: 1.85rem; }
+      .welcome-row .fair-label { font-size: 0; gap: 0; background: #19291d; width: 2rem; height: 2rem; justify-content: center; border-radius: 50%; }
+      .welcome-row .fair-label .ui-icon { width: 1.1rem; height: 1.1rem; }
+      .account-overview { padding: 1rem; border-radius: 1.15rem; gap: .7rem; margin-bottom: 1rem; }
+      .overview-balance { font-size: 1.8rem; }
+      .overview-actions a { padding: .65rem .75rem; font-size: .72rem; }
+      .overview-actions .withdraw-cta { display: none; }
+      .featured-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: .65rem; }
+      .hero, .feature-flight { min-height: 14.6rem; border-radius: 1rem; }
+      .hero { align-items: end; }
+      .hero-art { width: 100%; height: 100%; object-position: 62% 25%; }
+      .hero::after { background: linear-gradient(0deg,#14251f 0%,#14251feb 24%,#14251f18 80%); }
+      .hero-copy { padding: .9rem; width: 100%; }
+      .hero-kicker { position: absolute; left: .7rem; top: .7rem; margin: 0; font-size: .48rem; background: #12231bbc; padding: .28rem .4rem; }
+      .hero h2 { font-size: 1.75rem; }
+      .hero p { font-size: .66rem; line-height: 1.35; margin-top: .4rem; }
+      .hero .primary { min-height: 2.5rem; font-size: .7rem; padding: .45rem .75rem; margin-top: .7rem; width: 100%; justify-content: space-between; }
+      .feature-flight { padding: .9rem; }
+      .feature-flight img { object-position: 45% 28%; height: 88%; }
+      .feature-flight h2 { font-size: 1.45rem; margin-top: .25rem; }
+      .feature-flight .eyebrow { font-size: .48rem; }
+      .feature-flight p { font-size: .65rem; line-height: 1.35; margin-top: .4rem; }
+      .feature-flight .flight-arrow { position: static; width: 2rem; height: 2rem; margin-top: .7rem; }
+      .referral-banner { padding: .8rem; gap: .65rem; }
+      .referral-banner strong { font-size: .78rem; }
+      .referral-banner-copy { font-size: .65rem; }
+      .referral-banner-mark { width: 2.2rem; height: 2.2rem; border-radius: .65rem; }
+      .catalog { margin-top: 1.6rem; }
+      .catalog h2 { font-size: 1.35rem; }
+      .catalog-caption { font-size: .68rem; }
+      .catalog-head { gap: .9rem; }
+      .search { flex-basis: 100%; min-width: 0; }
+      .filters { margin-block: .85rem; gap: .4rem; }
+      .filters button { min-height: 2.75rem; font-size: .7rem; padding: .5rem .8rem; }
+      .cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+      .card { aspect-ratio: .85; border-radius: 1rem; }
+      .card-copy { padding: .8rem; }
+      .card h3 { font-size: .9rem; }
+      .card p { font-size: .61rem; margin-top: .3rem; }
+      .card-arrow { right: .6rem; bottom: 2.4rem; }
+      .game-tag { font-size: .46rem; top: .6rem; left: .6rem; }
+      .referral-stats div { padding: .7rem .5rem; }
+      .referral-stats dt { font-size: .65rem; }
+      .wallet-tabs { flex-wrap: wrap; }
+    }
+    @media (max-width: 360px) {
+      .topbar .brand { font-size: .9rem; }
+      .topbar .brand-mark { width: 1.65rem; height: 1.65rem; }
+      .wallet-chip { font-size: .73rem; padding-inline: .55rem; }
+      .page { padding-inline: .8rem; }
+      .hero-copy, .feature-flight { padding: .75rem; }
+      .hero h2 { font-size: 1.55rem; }
+      .overview-balance { font-size: 1.5rem; }
+      .overview-actions a { font-size: .65rem; padding-inline: .6rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sidebar[open] { animation: none; } }
   </style>
 </head>
 <body id="top">
   <a class="skip" href="#games">Перейти к играм</a>
   <div class="shell">
-    <aside class="sidebar">
-      <a class="brand" href="./" aria-label="Fair Casino, главная"><span class="brand-mark" aria-hidden="true"></span>Fair Casino</a>
-      <nav aria-label="Основная навигация">
-        <a href="#top" aria-current="location"><span class="nav-icon" aria-hidden="true">⌂</span>Главная</a>
-        <a href="#games"><span class="nav-icon" aria-hidden="true">▦</span>Все игры</a>
-      </nav>
-      <div class="demo-note"><strong>Демо-баланс</strong><p>Играйте с виртуальными средствами.</p></div>
-    </aside>
+    <dialog class="sidebar" id="navigation-drawer" aria-label="Меню Fair Casino">
+      <div class="drawer-panel">
+        <div class="drawer-head">
+          <a class="brand" href="#top" aria-label="Fair Casino, главная"><span class="brand-mark" aria-hidden="true"></span><span>FAIR<span class="brand-subtitle">Casino club</span></span></a>
+          <button type="button" class="menu-button" id="close-navigation" aria-label="Закрыть меню" autofocus><span class="close-glyph" aria-hidden="true"></span></button>
+        </div>
+        <nav class="drawer-scroll" aria-label="Основная навигация">
+          <div class="menu-profile"><span class="profile-avatar" data-profile-initial>F</span><div><strong data-profile-name>Ваш аккаунт</strong><p>Добро пожаловать в Fair Casino</p></div></div>
+          <div class="menu-balance" data-telegram-only hidden><div><small>Игровой баланс</small><strong data-balance-mirror>— TON</strong></div><a href="#deposit" aria-label="Пополнить баланс"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
+          <section class="drawer-group" aria-labelledby="drawer-lobby">
+            <h2 id="drawer-lobby">Лобби</h2>
+            <div class="drawer-links drawer-shortcuts">
+              <a href="#top" aria-current="location"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg>Главная</a>
+              <a href="#games" data-catalog="all"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Все игры</a>
+              <a href="#referral" id="drawer-referral" hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3zm0 0h4a3 3 0 1 0-3-3z"/></svg>Пригласить друзей</a>
+              <a href="#fairness"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Проверка честности</a>
+            </div>
+          </section>
+          <section class="drawer-group" id="drawer-wallet" aria-labelledby="drawer-wallet-title" hidden>
+            <h2 id="drawer-wallet-title">Кошелёк</h2>
+            <div class="drawer-links">
+              <a href="#deposit">Пополнение</a>
+              <a href="#withdraw">Вывод</a>
+            </div>
+          </section>
+          <section class="drawer-group" aria-labelledby="drawer-games">
+            <h2 id="drawer-games">Игры</h2>
+            <div class="drawer-links">
+              <a href="/play/mines/" data-stars-ok><img src="/lobby/mines.webp" alt="" width="29" height="29" loading="lazy">Мины</a>
+              <a href="/play/lucky/" data-stars-ok><img src="/lobby/lucky.webp" alt="" width="29" height="29" loading="lazy">Стаканчики</a>
+              <a href="/play/telefly/" data-stars-ok><img src="/lobby/telefly.webp" alt="" width="29" height="29" loading="lazy">TeleFly</a>
+              <a href="/play/plinko/" data-stars-ok><img src="/lobby/plinko.webp" alt="" width="29" height="29" loading="lazy">Плинко</a>
+              <a href="/play/pvp/"><img src="/lobby/pvp.webp" alt="" width="29" height="29" loading="lazy">PvP-колесо</a>
+              <a href="/play/lottery/"><img src="/lobby/lottery.webp" alt="" width="29" height="29" loading="lazy">Лотерея 6/49</a>
+              <a href="/play/pepe/" data-stars-ok><img src="/play/pepe/keeper.webp" alt="" width="29" height="29" loading="lazy">Пенальти с Пепе</a>
+            </div>
+          </section>
+          <section class="drawer-group" aria-labelledby="drawer-help">
+            <h2 id="drawer-help">Справка</h2>
+            <div class="drawer-links">
+              <a href="#fairness">Проверка честности</a>
+              <a href="#game-modes">Игровые режимы</a>
+            </div>
+          </section>
+        </nav>
+      </div>
+    </dialog>
 
     <div class="content">
       <header class="topbar">
-        <span class="top-label">Игровое лобби</span>
-        <a class="brand" href="./" aria-label="Fair Casino, главная"><span class="brand-mark" aria-hidden="true"></span>Fair Casino</a>
-        <span class="demo-chip">Демо-режим</span>
+        <div class="topbar-start">
+          <button type="button" class="menu-button" id="open-navigation" aria-label="Открыть меню" aria-haspopup="dialog" aria-expanded="false" aria-controls="navigation-drawer"><span class="menu-glyph" aria-hidden="true"></span></button>
+          <a class="brand" href="#top" aria-label="Fair Casino, главная"><span class="brand-mark" aria-hidden="true"></span><span>FAIR<span class="brand-subtitle">Casino club</span></span></a>
+        </div>
+        <div class="topbar-end">
+          <span class="demo-chip" id="mode-chip">Демо-режим</span>
+          <div class="wallet-widget" id="wallet-widget" hidden>
+            <button type="button" class="wallet-chip" id="wallet-chip" aria-expanded="false" aria-controls="wallet-menu">
+              <span id="wallet-chip-ton">— TON</span>
+              <svg class="wallet-chip-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>
+            </button>
+            <div class="wallet-menu" id="wallet-menu" hidden>
+              <div class="account-switch" role="group" aria-label="Счёт для игры">
+                <button type="button" id="account-ton" data-currency="TON" aria-pressed="true">TON</button>
+                <button type="button" id="account-xtr" data-currency="XTR" aria-pressed="false">Звёзды</button>
+              </div>
+              <div class="wallet-menu-balance">
+                <strong>Текущий баланс</strong>
+                <p class="wallet-menu-ton" id="wallet-balance">— TON</p>
+                <p class="wallet-menu-rub" id="wallet-balance-rub">≈ — ₽</p>
+              </div>
+              <button type="button" class="primary-action" id="wallet-deposit">Пополнить</button>
+              <button type="button" id="wallet-withdraw">Вывести</button>
+              <button type="button" id="wallet-invite" hidden>Пригласить друга</button>
+            </div>
+          </div>
+        </div>
       </header>
 
       <main class="page">
         <p class="telegram-status" id="telegram-status" role="status" hidden></p>
+        <section class="wallet-page" id="wallet-page" hidden>
+          <a class="wallet-back" href="#top">← Назад в лобби</a>
+          <h1 id="wallet-page-title" tabindex="-1">Пополнение</h1>
+          <nav class="wallet-tabs" aria-label="Кошелёк">
+            <a href="#deposit" data-wallet-tab="deposit">Пополнение</a>
+            <a href="#withdraw" data-wallet-tab="withdraw">Вывод</a>
+          </nav>
+          <div id="deposit-tab">
+            <div id="ton-deposit">
+            <div class="deposit-card">
+              <div class="deposit-row">
+                <span>Сеть</span>
+                <strong>The Open Network (TON)</strong>
+              </div>
+              <div class="deposit-row">
+                <span>Тип сети</span>
+                <strong>Mainnet</strong>
+              </div>
+              <div class="deposit-row">
+                <span>Монета</span>
+                <strong>TON</strong>
+              </div>
+              <div class="deposit-row">
+                <span>Адрес депозита</span>
+                <div class="deposit-address">
+                  <code id="wallet-address">—</code>
+                  <button type="button" class="deposit-copy" id="wallet-copy">Копировать</button>
+                </div>
+              </div>
+            </div>
+            <p class="wallet-hint">Отправьте только TON в сети TON Mainnet. Другие монеты и сети не зачислятся. Баланс обновится после подтверждения в сети.</p>
+            </div>
+            <div id="stars-deposit" hidden>
+              <div class="deposit-card">
+                <div class="deposit-row">
+                  <span>Счёт</span>
+                  <strong>звёзды Telegram</strong>
+                </div>
+                <div class="deposit-row">
+                  <span>Где лежат звёзды</span>
+                  <strong>На балансе бота</strong>
+                </div>
+                <div class="deposit-row">
+                  <span>Пополнить</span>
+                  <div class="stars-packs">
+                    <button type="button" class="primary-action" data-stars="10">10 ⭐</button>
+                    <button type="button" data-stars="50">50 ⭐</button>
+                    <button type="button" data-stars="100">100 ⭐</button>
+                  </div>
+                </div>
+              </div>
+              <p class="wallet-hint">Оплата идёт через Telegram. Звёзды зачисляются на игровой счёт, Звёзды остаются у бота. Вывод звёзд пока недоступен.</p>
+            </div>
+            <p class="wallet-msg" id="deposit-msg" role="status"></p>
+          </div>
+          <p class="wallet-hint" id="stars-withdraw-note" hidden>Вывод звёзд пока не включён. Играйте с баланса звёзд на этом счёте.</p>
+          <form id="withdraw-form" class="withdraw-form" hidden>
+            <label class="wallet-field">
+              <span>Адрес получателя (TON)</span>
+              <input id="withdraw-destination" name="destination" autocomplete="off" spellcheck="false" required placeholder="UQ…">
+            </label>
+            <label class="wallet-field">
+              <span>Сумма (TON)</span>
+              <input id="withdraw-amount" name="amount" inputmode="decimal" required placeholder="0.1">
+            </label>
+            <button type="submit" class="primary-action">Вывести</button>
+            <p class="wallet-hint">Вывод идёт с вашего кастодиального кошелька в сети TON Mainnet.</p>
+            <p class="wallet-msg" id="wallet-msg" role="status"></p>
+          </form>
+        </section>
+        <section class="referral-page" id="referral" tabindex="-1" hidden>
+          <a class="wallet-back" href="#top">← Назад в лобби</a>
+          <p class="referral-kicker">Реферальная программа</p>
+          <h1 id="referral-title" tabindex="-1">Пригласите друга и получите долю его депозита</h1>
+          <p class="referral-lead">Друг открывает Fair Casino по вашей ссылке. Когда на его счёт придёт от <span id="referral-min">1 TON</span>, вам начислится <span id="referral-rate-text">10%</span> этой суммы, а ему — приветственный бонус.</p>
+          <div class="referral-rewards">
+            <article>
+              <span>Вам</span>
+              <strong id="referral-rate">10%</strong>
+              <p>с депозита друга, не больше <span id="referral-cap">5 TON</span></p>
+            </article>
+            <article>
+              <span>Другу</span>
+              <strong id="referral-welcome">0,1 TON</strong>
+              <p>один раз, после депозита от <span id="referral-min-friend">1 TON</span></p>
+            </article>
+          </div>
+          <div class="referral-share">
+            <p class="referral-code-label">Ваш код</p>
+            <p class="referral-code" id="referral-code">········</p>
+            <div class="referral-actions">
+              <button type="button" class="primary-action" id="referral-share">Поделиться в Telegram</button>
+              <button type="button" class="secondary-action" id="referral-copy">Копировать ссылку</button>
+            </div>
+            <p class="wallet-msg" id="referral-msg" role="status"></p>
+          </div>
+          <dl class="referral-stats">
+            <div><dt>Приглашено</dt><dd id="referral-invited">0</dd></div>
+            <div><dt>С депозитом</dt><dd id="referral-qualified">0</dd></div>
+            <div><dt>Заработано</dt><dd id="referral-earned">0 TON</dd></div>
+          </dl>
+          <ol class="referral-steps">
+            <li><strong>Отправьте ссылку</strong><span>Друг заходит в мини-приложение из вашего сообщения.</span></li>
+            <li><strong>Друг пополняет TON</strong><span>Считается перевод в сети TON на его адрес. Звёзды не участвуют.</span></li>
+            <li><strong>Бонус приходит сам</strong><span>Доля вам и бонус другу зачисляются на игровой баланс один раз.</span></li>
+          </ol>
+          <p class="referral-note">Бонус начисляется с реального депозита, один раз на друга. Своим кодом воспользоваться нельзя.</p>
+          <section class="referral-friends" aria-labelledby="referral-friends-title">
+            <h2 id="referral-friends-title">Друзья</h2>
+            <ul class="referral-list" id="referral-list"></ul>
+            <p class="referral-empty" id="referral-empty">Пока никого нет. Отправьте ссылку — друг появится здесь после входа.</p>
+          </section>
+        </section>
+        <div id="lobby-view">
+        <div class="welcome-row"><div><p class="eyebrow">Твоя игровая территория</p><h1>Время играть.</h1></div><a class="fair-label" href="#fairness"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg>Проверяемая честность</a></div>
+        <section class="account-overview" data-telegram-only hidden aria-label="Ваш игровой баланс">
+          <div><p class="eyebrow">Ваш баланс</p><strong class="overview-balance" data-balance-mirror>— TON</strong></div>
+          <div class="overview-actions"><a class="deposit-cta" href="#deposit"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Пополнить</a><a class="withdraw-cta" href="#withdraw">Вывести</a></div>
+        </section>
+        <div class="featured-grid">
         <section class="hero" aria-labelledby="hero-title">
           <img class="hero-art" src="/lobby/hero.webp" alt="" fetchpriority="high">
           <div class="hero-copy">
-            <h1 id="hero-title">Mines</h1>
-            <p>Находите кристаллы, обходите мины и решайте, когда забрать выигрыш.</p>
-            <a class="primary" href="/play/mines/">Играть в Mines <span aria-hidden="true">↗</span></a>
+            <span class="hero-kicker">Fair Originals</span>
+            <h2 id="hero-title">Мины</h2>
+            <p>Кристаллы или мины?<br>Каждый ход — твой выбор.</p>
+            <a class="primary" href="/play/mines/">Играть <span aria-hidden="true">↗</span></a>
           </div>
         </section>
 
+        <a class="feature-flight" href="/play/telefly/" data-stars-ok>
+          <img src="/lobby/telefly.webp" alt="" width="508" height="508">
+          <span class="eyebrow">Поймай момент</span><h2>TeleFly</h2><p>Твой рейс.<br>Твоя точка выхода.</p><span class="flight-arrow"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span>
+        </a>
+        </div>
+
+        <a class="referral-banner" id="referral-banner" href="#referral" hidden>
+          <span class="referral-banner-mark"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8H8a3 3 0 1 1 3-3zm0 0h4a3 3 0 1 0-3-3z"/></svg></span>
+          <span>
+            <strong>Вместе интереснее</strong>
+            <span class="referral-banner-copy">10% с его депозита и 0,1 TON ему</span>
+          </span>
+          <span class="referral-banner-go" aria-hidden="true">→</span>
+        </a>
+
         <section class="catalog" id="games" aria-labelledby="games-title" tabindex="-1">
           <div class="catalog-head">
-            <h2 id="games-title">Каталог игр</h2>
+            <div><h2 id="games-title">Все игры</h2><p class="catalog-caption">Fair Originals · Выбирай свой формат</p></div>
             <label class="search" hidden>
               <span class="search-icon" aria-hidden="true"></span>
               <span class="sr-only">Поиск по играм</span>
@@ -225,49 +869,126 @@
             <button type="button" data-filter="all" aria-pressed="true">Все игры</button>
             <button type="button" data-filter="instant" aria-pressed="false">Быстрые</button>
             <button type="button" data-filter="multiplayer" aria-pressed="false">С игроками</button>
-            <button type="button" data-filter="lottery" aria-pressed="false">Лотерея</button>
+            <button type="button" data-filter="lottery" data-ton-only aria-pressed="false">Лотерея</button>
           </div>
           <p class="sr-only" id="search-status" role="status"></p>
           <div class="cards">
-            <a class="card" data-category="instant" data-keywords="мины майнс mines кристаллы" href="/play/mines/" style="--cover-glow:#6633a4">
+            <a class="card" data-stars-ok data-category="instant" data-keywords="мины майнс mines кристаллы" href="/play/mines/" style="--cover-glow:#6633a4"><span class="game-tag">Стратегия</span>
               <span class="cover"><img src="/lobby/mines.webp" alt="" width="508" height="508"></span>
-              <div class="card-copy"><h3>Mines</h3><p>Кристаллы на минном поле</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+              <div class="card-copy"><h3>Мины</h3><p>Кристаллы на минном поле</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="instant" data-keywords="lucky cups стаканчики напёрстки" href="/play/lucky/" style="--cover-glow:#85501e">
+            <a class="card" data-stars-ok data-category="instant" data-keywords="lucky cups стаканчики напёрстки" href="/play/lucky/" style="--cover-glow:#85501e"><span class="game-tag">Интуиция</span>
               <span class="cover"><img src="/lobby/lucky.webp" alt="" width="508" height="508"></span>
-              <div class="card-copy"><h3>Lucky Cups</h3><p>Угадайте, под каким стаканом шарик</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+              <div class="card-copy"><h3>Стаканчики</h3><p>Угадайте, под каким стаканом шарик</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="instant multiplayer" data-keywords="telefly самолёт самолет полёт полет краш" href="/play/telefly/" style="--cover-glow:#8e2f78;--cover-position:40%">
+            <a class="card" data-stars-ok data-category="instant multiplayer" data-keywords="telefly самолёт самолет полёт полет краш" href="/play/telefly/" style="--cover-glow:#8e2f78;--cover-position:40%"><span class="game-tag">Реакция</span>
               <span class="cover"><img src="/lobby/telefly.webp" alt="" width="508" height="508"></span>
               <div class="card-copy"><h3>TeleFly</h3><p>Заберите выигрыш до конца полёта</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="instant" data-keywords="plinko плинко шары шарики" href="/play/plinko/" style="--cover-glow:#187468;--cover-position:33%">
+            <a class="card" data-stars-ok data-category="instant" data-keywords="plinko плинко шары шарики" href="/play/plinko/" style="--cover-glow:#187468;--cover-position:33%"><span class="game-tag">Аркада</span>
               <span class="cover"><img src="/lobby/plinko.webp" alt="" width="508" height="508" loading="lazy"></span>
-              <div class="card-copy"><h3>Plinko</h3><p>Бросьте шарик и проследите за его путём</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+              <div class="card-copy"><h3>Плинко</h3><p>Бросьте шарик и проследите за его путём</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="multiplayer" data-keywords="pvp колесо рулетка джекпот" href="/play/pvp/" style="--cover-glow:#8d343a">
+            <a class="card" data-category="multiplayer" data-keywords="pvp колесо рулетка джекпот" href="/play/pvp/" style="--cover-glow:#8d343a"><span class="game-tag">Мультиплеер</span>
               <span class="cover"><img src="/lobby/pvp.webp" alt="" width="508" height="508" loading="lazy"></span>
               <div class="card-copy"><h3>PvP-колесо</h3><p>Общий розыгрыш с другими игроками</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
-            <a class="card" data-category="lottery" data-keywords="lottery лотерея 6/49 числа лото" href="/play/lottery/" style="--cover-glow:#314c9e">
+            <a class="card" data-category="lottery" data-keywords="lottery лотерея 6/49 числа лото" href="/play/lottery/" style="--cover-glow:#314c9e"><span class="game-tag">6 из 49</span>
               <span class="cover"><img src="/lobby/lottery.webp" alt="" width="508" height="508" loading="lazy"></span>
-              <div class="card-copy"><h3>Lottery 6/49</h3><p>Выберите шесть чисел для тиража</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+              <div class="card-copy"><h3>Лотерея 6/49</h3><p>Выберите шесть чисел для тиража</p><span class="card-arrow" aria-hidden="true">↗</span></div>
+            </a>
+            <a class="card" data-category="instant" data-keywords="пепе pepe футбол пенальти гол вратарь спорт очки" href="/play/pepe/" data-stars-ok style="--cover-glow:#3a6648"><span class="game-tag">Футбол</span>
+              <span class="cover cover--penalty"><img src="/play/pepe/keeper.webp" alt="" width="768" height="702" loading="lazy"></span>
+              <div class="card-copy"><h3>Пенальти с Пепе</h3><p>Забивайте подряд и забирайте выигрыш</p><span class="card-arrow" aria-hidden="true">↗</span></div>
             </a>
           </div>
           <p class="empty" hidden>Ничего не найдено. Попробуйте другое название или категорию.</p>
         </section>
 
-        <footer class="footer">Fair Casino · Все игры доступны с виртуальным балансом.</footer>
+        <section class="catalog provider-games" id="codejackpot" aria-labelledby="codejackpot-title" hidden>
+          <div class="catalog-head">
+            <div>
+              <h2 id="codejackpot-title">Игры CodeJackpot</h2>
+              <p class="provider-caption">Демо с виртуальным балансом</p>
+            </div>
+            <label class="search">
+              <span class="search-icon" aria-hidden="true"></span>
+              <span class="sr-only">Поиск по играм и провайдерам CodeJackpot</span>
+              <input id="codejackpot-search" type="search" placeholder="Игра или провайдер" autocomplete="off">
+            </label>
+          </div>
+          <p class="provider-results" id="codejackpot-results" role="status"></p>
+          <div class="provider-grid" id="codejackpot-grid"></div>
+          <button class="primary provider-more" id="codejackpot-more" type="button" hidden>Показать ещё</button>
+          <p class="sr-only" id="codejackpot-status" role="status"></p>
+          <template id="codejackpot-card">
+            <button class="provider-card" type="button">
+              <span class="provider-cover">
+                <img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" hidden>
+                <span class="provider-play-icon" aria-hidden="true"></span>
+                <span class="provider-card-feedback" aria-hidden="true" hidden></span>
+              </span>
+              <span class="provider-card-copy">
+                <span class="provider-card-name"></span>
+                <span class="provider-card-studio"></span>
+              </span>
+            </button>
+          </template>
+        </section>
+
+        <section class="lobby-help" aria-labelledby="lobby-help-title">
+          <h2 id="lobby-help-title">Справка</h2>
+          <details id="fairness">
+            <summary>Проверка честности</summary>
+            <p>После игры откройте раздел «Проверка честности» в игровом клиенте. Там можно посмотреть данные раунда. В клиентах со встроенной проверкой по этим данным можно пересчитать результат.</p>
+          </details>
+          <details id="game-modes">
+            <summary>Игровые режимы</summary>
+            <p id="lobby-note">В веб-демо игры используют виртуальный баланс. Пополнение и вывод доступны в мини-приложении Telegram.</p>
+          </details>
+        </section>
+        <footer class="footer" id="lobby-footer">Fair Casino · Все игры доступны с виртуальным балансом.</footer>
+        </div>
       </main>
     </div>
   </div>
+  <nav class="bottom-nav" aria-label="Навигация приложения">
+    <a href="#top" data-bottom-nav="home" aria-current="page"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/></svg><span>Главная</span></a>
+    <a href="#games" data-bottom-nav="games"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Игры</span></a>
+    <a href="#deposit" data-bottom-nav="wallet" data-telegram-only hidden><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8V5H5a2 2 0 0 0 0 4h16v11H5a2 2 0 0 1-2-2V7"/><path d="M21 12h-6v5h6"/><path d="M17 14.5h.01"/></svg><span>Кошелёк</span></a>
+    <button type="button" id="bottom-menu" aria-haspopup="dialog" aria-controls="navigation-drawer" aria-expanded="false"><svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Меню</span></button>
+  </nav>
+  <dialog class="provider-player" id="codejackpot-player" aria-label="Демо CodeJackpot">
+    <div class="provider-player-bar">
+      <form method="dialog">
+        <button class="menu-button" type="submit" aria-label="Вернуться к списку игр" autofocus><span class="close-glyph" aria-hidden="true"></span></button>
+      </form>
+      <button class="provider-player-external" id="codejackpot-external" type="button">Открыть в браузере</button>
+      <a class="provider-player-external" id="codejackpot-open" target="_blank" rel="noopener noreferrer" hidden>Перейти в браузер</a>
+      <span class="sr-only" id="codejackpot-external-status" role="status"></span>
+    </div>
+    <iframe id="codejackpot-frame" title="Игра CodeJackpot"
+      sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen" referrerpolicy="origin"></iframe>
+  </dialog>
   <script>
     if (location.pathname === '/telegram/') {
+      document.querySelectorAll('[data-telegram-only]').forEach(node => { node.hidden = false })
       document.querySelectorAll('a[href^="/play/"]').forEach(link => { link.inert = true })
       const status = document.querySelector('#telegram-status')
+      const note = document.querySelector('#lobby-note')
+      const chip = document.querySelector('#mode-chip')
+      const footer = document.querySelector('#lobby-footer')
+      note.textContent = 'Счёт можно переключить между TON и звёздами Telegram в меню кошелька. Со звёздами доступны Мины, Стаканчики, TeleFly, Плинко и Пенальти с Пепе. Вывод доступен со счёта TON.'
+      chip.hidden = true
+      document.querySelector('#drawer-wallet').hidden = false
+      document.querySelector('#wallet-widget')?.removeAttribute('hidden')
+      footer.textContent = 'Fair Casino · Баланс пополняется депозитом TON и списывается при игре и выводе.'
       status.hidden = false
       status.textContent = 'Входим через Telegram…'
-      import('/telegram/webapp.js').catch(() => {
+      document.querySelector('#drawer-referral')?.removeAttribute('hidden')
+      document.querySelector('#wallet-invite')?.removeAttribute('hidden')
+      document.querySelector('#referral-banner')?.removeAttribute('hidden')
+      import('/telegram/webapp.js?v=ui-dashboard-20261201').catch(() => {
         status.textContent = 'Не удалось подключиться к Telegram. Откройте приложение заново.'
       })
     }
@@ -277,6 +998,11 @@
     const cards = [...document.querySelectorAll('.cards .card')]
     const empty = document.querySelector('.empty')
     const status = document.querySelector('#search-status')
+    const drawer = document.querySelector('#navigation-drawer')
+    const menuButton = document.querySelector('#open-navigation')
+    const drawerLinks = [...drawer.querySelectorAll('nav a[href^="#"]')]
+    const starsAccount = document.querySelector('#account-xtr')
+    const bottomMenu = document.querySelector('#bottom-menu')
     let category = 'all'
 
     function updateCatalog() {
@@ -285,8 +1011,9 @@
       for (const card of cards) {
         const matchesCategory = category === 'all' || card.dataset.category.split(' ').includes(category)
         const searchable = card.dataset.keywords + ' ' + card.textContent.toLowerCase()
-        card.hidden = !matchesCategory || !terms.every(term => searchable.includes(term))
-        if (!card.hidden) found++
+        const matches = matchesCategory && terms.every(term => searchable.includes(term))
+        card.toggleAttribute('data-filtered-out', !matches)
+        if (matches && !card.hidden) found++
       }
       empty.hidden = found > 0
       status.textContent = 'Найдено игр: ' + found
@@ -300,26 +1027,84 @@
         button.setAttribute('aria-pressed', String(button.dataset.filter === category))
       }
       updateCatalog()
+      updateNavigation()
     }
 
     filters.addEventListener('click', event => {
       const button = event.target.closest('button[data-filter]')
       if (button) selectCategory(button.dataset.filter)
     })
-    document.querySelector('.sidebar nav a[href="#games"]').addEventListener('click', () => {
-      search.value = ''
-      selectCategory('all')
-    })
     filters.hidden = false
     search.closest('label').hidden = false
 
     function updateNavigation() {
-      const selected = location.hash === '#games' ? '#games' : '#top'
-      for (const link of document.querySelectorAll('.sidebar nav a')) {
-        if (link.getAttribute('href') === selected) link.setAttribute('aria-current', 'location')
+      const hash = location.hash || '#top'
+      for (const link of document.querySelectorAll('[data-bottom-nav]')) {
+        const active = link.dataset.bottomNav === (['#deposit', '#withdraw'].includes(hash) ? 'wallet' : hash === '#games' ? 'games' : hash === '#referral' ? 'menu' : 'home')
+        if (active) link.setAttribute('aria-current', 'page')
+        else link.removeAttribute('aria-current')
+      }
+      if (hash === '#referral') bottomMenu.setAttribute('aria-current', 'page')
+      else bottomMenu.removeAttribute('aria-current')
+      for (const link of drawerLinks) {
+        const current = link.getAttribute('href') === hash &&
+          !link.hasAttribute('data-search') && (!link.dataset.catalog || link.dataset.catalog === category)
+        if (current) link.setAttribute('aria-current', 'location')
         else link.removeAttribute('aria-current')
       }
     }
+
+    function syncAccountNavigation() {
+      const stars = starsAccount.getAttribute('aria-pressed') === 'true'
+      for (const item of document.querySelectorAll('[data-ton-only]')) item.hidden = stars
+      if (stars && category === 'lottery') selectCategory('all')
+      else updateCatalog()
+    }
+
+    function openMenu() {
+      drawer.showModal()
+      menuButton.setAttribute('aria-expanded', 'true')
+      bottomMenu.setAttribute('aria-expanded', 'true')
+    }
+    menuButton.addEventListener('click', openMenu)
+    bottomMenu.addEventListener('click', openMenu)
+    document.querySelector('#close-navigation').addEventListener('click', () => drawer.close())
+    drawer.addEventListener('close', () => {
+      menuButton.setAttribute('aria-expanded', String(drawer.open))
+      bottomMenu.setAttribute('aria-expanded', String(drawer.open))
+    })
+    drawer.addEventListener('click', event => {
+      if (event.target === drawer) drawer.close()
+      const link = event.target.closest('a[href]')
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+      const href = link.getAttribute('href')
+      drawer.close()
+      if (!href.startsWith('#')) return
+
+      if (link.dataset.catalog) {
+        search.value = ''
+        selectCategory(link.dataset.catalog)
+      }
+      const target = document.getElementById(href.slice(1))
+      if (target instanceof HTMLDetailsElement) target.open = true
+      const focusDestination = () => requestAnimationFrame(() => {
+        const destination = target || document.querySelector('#wallet-page-title')
+        let focusTarget = destination
+        if (link.hasAttribute('data-search')) focusTarget = search
+        else if (target instanceof HTMLDetailsElement) focusTarget = target.querySelector('summary')
+        else if (href === '#top') focusTarget = document.querySelector('[data-bottom-nav=home]')
+        destination.scrollIntoView({ block: 'start' })
+        focusTarget.focus({ preventScroll: true })
+      })
+      if (location.hash === href) focusDestination()
+      else addEventListener('hashchange', focusDestination, { once: true })
+    })
+
+    new MutationObserver(syncAccountNavigation).observe(starsAccount, {
+      attributes: true, attributeFilter: ['aria-pressed'],
+    })
+    syncAccountNavigation()
     addEventListener('hashchange', updateNavigation)
     updateNavigation()
   </script>

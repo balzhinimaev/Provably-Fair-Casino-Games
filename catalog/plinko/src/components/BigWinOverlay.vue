@@ -16,9 +16,9 @@ const emit = defineEmits<{ dismiss: [] }>()
     <div class="ring" />
     <div class="content">
       <div class="mult">{{ multiplier }}</div>
-      <div class="title">BIG WIN</div>
+      <div class="title">КРУПНЫЙ ВЫИГРЫШ</div>
       <div class="amount">+{{ amount }}&nbsp;<TonIcon :size="28" /></div>
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

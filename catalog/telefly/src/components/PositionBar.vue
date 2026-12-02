@@ -37,28 +37,28 @@ const icon = computed(() => {
 const caption = computed(() => {
   switch (props.status) {
     case 'open':
-      return 'Place a bet before takeoff'
+      return 'Сделайте ставку до взлёта'
     case 'placed':
-      return 'Bet in, takes off next'
+      return 'Ставка принята. Скоро взлёт'
     case 'live':
-      return 'Your bet is flying'
+      return 'Ставка в игре'
     case 'cashed':
-      return `Cashed out ×${props.multiplier}`
+      return `Выплата ×${props.multiplier}`
     case 'lost':
-      return 'Lost this round'
+      return 'Ставка проиграна'
     default:
-      return 'No bet this round'
+      return 'В этом раунде вы не ставили'
   }
 })
 
 const valueLabel = computed(() => {
   switch (props.status) {
     case 'live':
-      return 'Cash out now'
+      return 'Забрать сейчас'
     case 'cashed':
-      return 'Paid'
+      return 'Выплата'
     default:
-      return 'Lost'
+      return 'Проигрыш'
   }
 })
 
@@ -73,7 +73,7 @@ const showValue = computed(() => props.status === 'live' || props.status === 'ca
 
     <div class="pos__text">
       <span class="pos__caption">{{ caption }}</span>
-      <span v-if="stake" class="pos__stake tnum">Stake {{ stake }}</span>
+      <span v-if="stake" class="pos__stake tnum">Ставка {{ stake }}</span>
     </div>
 
     <div v-if="showValue" class="pos__value">

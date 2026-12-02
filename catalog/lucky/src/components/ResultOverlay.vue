@@ -20,7 +20,7 @@ const emit = defineEmits<{ dismiss: [] }>()
         <component :is="won ? PhTrophy : PhXCircle" :size="46" weight="fill" />
       </span>
 
-      <div class="title">{{ won ? 'You win' : 'You missed' }}</div>
+      <div class="title">{{ won ? 'Вы выиграли' : 'Вы не угадали' }}</div>
 
       <div v-if="won" class="payout">
         <span class="tnum">{{ amount }}</span>
@@ -28,10 +28,10 @@ const emit = defineEmits<{ dismiss: [] }>()
       </div>
 
       <div class="subtitle">
-        {{ won ? 'The ball was under your cup' : 'The ball was under another cup' }}
+        {{ won ? 'Шарик был под вашим стаканом' : 'Шарик был под другим стаканом' }}
       </div>
 
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

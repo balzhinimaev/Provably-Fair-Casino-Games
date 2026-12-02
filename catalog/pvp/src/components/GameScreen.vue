@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { russianError } from '../russianError'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { PhQuestion, PhShieldCheck } from '@phosphor-icons/vue'
 import GameHud from './GameHud.vue'
@@ -82,8 +83,8 @@ const youOrder = computed(() => bet.value?.order ?? null)
 
 const primaryVariant = computed<'bet' | 'locked'>(() => (locked.value ? 'locked' : 'bet'))
 const primaryLabel = computed(() => {
-  if (locked.value) return phase.value === 'SPINNING' ? 'Strike!' : 'Battle underway'
-  return bet.value ? `Reinforce + ${formatAmount(amount.value, TON)}` : 'Enter battle'
+  if (locked.value) return phase.value === 'SPINNING' ? 'Розыгрыш!' : 'Раунд идёт'
+  return bet.value ? `Добавить ${formatAmount(amount.value, TON)}` : 'Вступить в раунд'
 })
 const primaryDisabled = computed(() => locked.value || !connected.value)
 const canCancel = computed(() => !!bet.value && !locked.value)
@@ -97,7 +98,7 @@ function showToast(msg: string) {
   toastTimer = window.setTimeout(() => (toastMsg.value = null), 2600)
 }
 watch(error, (e) => {
-  if (e) showToast(e)
+  if (e) showToast(russianError(e))
 })
 
 // ── Actions ──────────────────────────────────────────────────────────────────
@@ -113,7 +114,7 @@ function onPrimary() {
   const minor = toMinor(amount.value, TON)
   const balance = player.value?.balance
   if (balance != null && minor > balance) {
-    showToast('Not enough TON - top up to play')
+    showToast('Недостаточно TON. Пополните баланс.')
     requestDeposit()
     return
   }
@@ -231,17 +232,17 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ErrorScreen v-if="fatalError" title="Session error" :detail="fatalError" />
+  <ErrorScreen v-if="fatalError" title="Ошибка сеанса" :detail="russianError(fatalError)" />
   <div v-else class="screen" :class="{ impact }">
     <GameHud :balance="balanceDisplay">
       <template #actions>
-        <button class="help press" type="button" aria-label="How to play" @click="onHelp">
+        <button class="help press" type="button" aria-label="Как играть" @click="onHelp">
           <PhQuestion :size="20" weight="bold" />
         </button>
         <button
           class="help press"
           type="button"
-          aria-label="Provably fair"
+          aria-label="Проверка честности"
           @click="fairnessOpen = true"
         >
           <PhShieldCheck :size="20" weight="bold" />
@@ -264,6 +265,7 @@ onBeforeUnmount(() => {
 
     <ControlsPanel
       :bet="formatAmount(amount, TON)"
+      :bet-rule="TON"
       :presets="TON.presets"
       :pot="potDisplay"
       :stake="stakeDisplay"

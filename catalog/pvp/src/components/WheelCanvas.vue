@@ -20,7 +20,7 @@ const emit = defineEmits<{ landed: [] }>()
 const SPIN_MS = 5400
 
 const host = ref<HTMLDivElement | null>(null)
-const centerText = ref('OPEN')
+const centerText = ref('СТАВКИ')
 const centerMode = ref<'idle' | 'count' | 'number'>('idle')
 /** Last three seconds: the only moment the readout is allowed to shout. */
 const urgent = ref(false)
@@ -48,9 +48,9 @@ function spinTo(winnerOrder: number, winningNumber: number): void {
 defineExpose({ spinTo })
 
 const caption = computed(() => {
-  if (centerMode.value === 'number') return 'RESULT'
-  if (centerMode.value === 'count') return 'BETS CLOSE IN'
-  return 'NEXT ROUND'
+  if (centerMode.value === 'number') return 'РЕЗУЛЬТАТ'
+  if (centerMode.value === 'count') return 'КОНЕЦ СТАВОК'
+  return 'НОВЫЙ РАУНД'
 })
 
 function refreshCountdown(): void {
@@ -82,7 +82,7 @@ watch(
     if (p === 'WAITING') {
       if (!spinningNumber) {
         centerMode.value = 'idle'
-        centerText.value = 'OPEN'
+        centerText.value = 'СТАВКИ'
         urgent.value = false
       }
     } else if (p === 'COUNTDOWN') {
@@ -124,8 +124,8 @@ onBeforeUnmount(() => {
     <div class="center" :class="[centerMode, { urgent }]">
       <span class="center__cap">{{ caption }}</span>
       <span class="center__value tnum">{{ centerText }}</span>
-      <span v-if="centerMode === 'count'" class="center__unit">seconds</span>
-      <span v-else-if="centerMode === 'idle'" class="center__unit">join anytime</span>
+      <span v-if="centerMode === 'count'" class="center__unit">сек.</span>
+      <span v-else-if="centerMode === 'idle'" class="center__unit">Можно вступить</span>
     </div>
   </div>
 </template>

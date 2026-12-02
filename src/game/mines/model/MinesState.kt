@@ -1,5 +1,7 @@
 package game.mines.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import model.Player
 import util.Amount
@@ -10,6 +12,7 @@ import util.sha256
  * auth / start / open / cashout, so the client always renders from the same payload
  * and a reload fully restores an in-progress round.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class MinesState(
     val player: PlayerInfo,
@@ -18,7 +21,10 @@ data class MinesState(
     val settleAmount: Long,
     val mineCount: Int,
     val cells: List<Cell>,
-    val fairness: Fairness
+    val fairness: Fairness,
+    /** Live mine indices. Present only for configured administrator player ids. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val mines: List<Int>? = null
 ) {
     enum class State {
         /** Round open; player may open more cells or cash out. */

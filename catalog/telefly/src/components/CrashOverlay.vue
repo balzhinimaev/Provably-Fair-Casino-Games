@@ -13,10 +13,10 @@ const emit = defineEmits<{ dismiss: [] }>()
     <div class="shock" />
     <div class="content">
       <PhAirplaneTilt class="plane" :size="64" weight="fill" />
-      <div class="title">Flew away</div>
+      <div class="title">Самолёт улетел</div>
       <div class="mult tnum">×{{ multiplier }}</div>
-      <div class="subtitle">Better luck next round</div>
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="subtitle">Раунд завершён</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

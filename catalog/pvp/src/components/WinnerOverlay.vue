@@ -32,20 +32,20 @@ const initial = computed(() => (props.winnerUsername[0] ?? '?').toUpperCase())
       </div>
 
       <template v-if="outcome === 'win'">
-        <div class="title win">VICTORY</div>
-        <div class="spoils">You seize the war chest</div>
+        <div class="title win">ПОБЕДА</div>
+        <div class="spoils">Весь банк ваш</div>
         <div class="amount">+{{ pot }} <TonIcon :size="26" /></div>
       </template>
       <template v-else-if="outcome === 'lose'">
-        <div class="title lose">DEFEATED</div>
-        <div class="spoils">{{ winnerUsername }} took the chest</div>
+        <div class="title lose">ПОРАЖЕНИЕ</div>
+        <div class="spoils">Банк забрал игрок {{ winnerUsername }}</div>
         <div class="amount muted">{{ pot }} <TonIcon :size="16" /></div>
       </template>
       <template v-else>
-        <div class="title spectate">{{ winnerUsername }} wins</div>
-        <div class="amount muted">{{ pot }} <TonIcon :size="16" /> claimed</div>
+        <div class="title spectate">Победитель: {{ winnerUsername }}</div>
+        <div class="amount muted">{{ pot }} <TonIcon :size="16" /></div>
       </template>
-      <div class="hint">Tap to continue</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

@@ -10,8 +10,8 @@ compose=(docker compose -p "${FAIR_CASINO_PROJECT:-provably-fair}"
   -f "$gateway_dir/compose.yml")
 
 case "${1:-start}" in
-  start) exec "${compose[@]}" up -d demo-session demo-gateway ;;
-  status) exec "${compose[@]}" ps demo-session demo-gateway ;;
+  start) exec "${compose[@]}" up -d engine operator custody-mainnet demo-session demo-gateway ;;
+  status) exec "${compose[@]}" ps engine operator custody-mainnet demo-session demo-gateway ;;
   reload-tls) exec "${compose[@]}" exec -T demo-gateway nginx -s reload ;;
   stop) exec "${compose[@]}" stop demo-gateway demo-session ;;
   *) printf 'Usage: fair-casino-web [start|status|reload-tls|stop]\n' >&2; exit 2 ;;

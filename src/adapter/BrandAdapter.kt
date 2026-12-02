@@ -62,7 +62,7 @@ class BrandAdapter(private val client: HttpClient) {
                     setBody(body)
                 }
             } catch (e: ResponseException) {
-                throw OperatorRejectedException("Operator rejected $path (${e.response.status})")
+                throw OperatorRejectedException("Operator rejected $path (${e.response.status})", e.response.status.value)
             }
         }
 

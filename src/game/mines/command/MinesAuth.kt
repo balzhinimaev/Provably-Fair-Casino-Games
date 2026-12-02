@@ -4,6 +4,7 @@ import game.mines.model.MinesGame
 import game.mines.model.MinesState
 import game.mines.network.Connection
 import game.mines.network.ConnectionRegistry
+import game.mines.service.MinesAdmin
 import kotlinx.serialization.Serializable
 import service.PlayerService
 import service.ProvablyFair
@@ -12,9 +13,8 @@ import util.Currency
 import util.runTransactionCatching
 
 /**
- * auth — resolve player from (token, operator), store player + currency (always
- * TON) + the player's provably-fair [clientSeed], register, return state. Any
- * client-sent `currency` is ignored; the engine plays in TON only.
+ * auth — resolve player from (token, operator), store player + currency
+ * (TON or XTR) + the player's provably-fair [clientSeed], register, return state.
  */
 @Serializable
 data class MinesAuth(
@@ -32,7 +32,7 @@ class MinesAuthHandler(
 ) {
     suspend fun handle(connection: Connection, command: MinesAuth) {
         val player = playerService.findByToken(command.token, command.operator).getOrThrow()
-        val currency = Currency.TON
+        val currency = Currency.ofClient(command.currency)
         val clientSeed = provablyFair.sanitizeClientSeed(command.clientSeed)
         registry.register(player.id.value, connection)
         connection.authenticate(player, currency, command.token, clientSeed)
@@ -42,7 +42,11 @@ class MinesAuthHandler(
             val info = MinesState.PlayerInfo.from(player, balance)
 
             val game = roundService.findActiveRound(player, MinesGame.GAME, currency)?.let(MinesGame::forRound)
-            if (game == null) MinesState.wait(info, clientSeed) else MinesState.active(game, info)
+            if (game == null) {
+                MinesState.wait(info, clientSeed)
+            } else {
+                MinesAdmin.overlay(MinesState.active(game, info), game, player, provablyFair)
+            }
         }.getOrThrow()
 
         connection.send(state)

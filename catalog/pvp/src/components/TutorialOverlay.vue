@@ -5,11 +5,11 @@ import { PhChartPieSlice, PhCrown, PhShieldCheck, PhSword, PhTimer } from '@phos
 const emit = defineEmits<{ dismiss: [] }>()
 
 const STEPS = [
-  { icon: PhSword, title: 'Enter the arena', body: 'Stake TON to claim your territory on the battle wheel.' },
-  { icon: PhChartPieSlice, title: 'Bigger stake, bigger territory', body: 'Your share of the war chest is your slice of the wheel, and your odds of victory. Even the smallest fighter stays on the wheel.' },
-  { icon: PhTimer, title: 'The clash countdown', body: 'Once two warriors are in, a 10s countdown charges. Reinforce or retreat until it locks.' },
-  { icon: PhCrown, title: 'Winner takes all', body: 'The striker falls on one territory, and that warrior seizes every TON in the chest.' },
-  { icon: PhShieldCheck, title: 'Provably fair', body: 'The outcome is sealed before the strike - verify any battle in the shield menu.' },
+  { icon: PhSword, title: 'Вступите в раунд', body: 'Сделайте ставку в TON, чтобы получить сектор на колесе.' },
+  { icon: PhChartPieSlice, title: 'Размер сектора зависит от ставки', body: 'Ваша доля банка определяет размер сектора и вероятность победы. Участвуют все ставки.' },
+  { icon: PhTimer, title: 'Обратный отсчёт', body: 'Когда игроков двое, начинается отсчёт на 10 секунд. До его конца ставку можно увеличить или отменить.' },
+  { icon: PhCrown, title: 'Победитель забирает банк', body: 'Весь банк получает игрок, на секторе которого остановится указатель.' },
+  { icon: PhShieldCheck, title: 'Проверка честности', body: 'Результат определяется заранее. Проверить его можно через значок щита.' },
 ] as const
 
 const step = ref(0)
@@ -25,7 +25,7 @@ function next() {
 <template>
   <div class="tut">
     <div class="card">
-      <button class="skip press" type="button" @click="emit('dismiss')">Skip</button>
+      <button class="skip press" type="button" @click="emit('dismiss')">Пропустить</button>
 
       <Transition name="step" mode="out-in">
         <div :key="step" class="body">
@@ -40,7 +40,7 @@ function next() {
       </div>
 
       <button class="next press" type="button" @click="next">
-        {{ isLast ? 'Got it' : 'Next' }}
+        {{ isLast ? 'Понятно' : 'Далее' }}
       </button>
     </div>
   </div>

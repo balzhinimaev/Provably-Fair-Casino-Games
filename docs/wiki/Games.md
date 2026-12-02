@@ -1,5 +1,17 @@
 # Games
 
+## Pepe Penalties
+
+Choose left or right. Each shot compares that direction with the server's
+independently derived goalkeeper direction. A save ends the round and loses the
+stake. In new rounds, goals 1–8 pay multipliers of 1.55, 2.85, 5.50, 11.71,
+21.67, 40.09, 74.17, and 137.21. The server records the paytable when accepting
+the stake. Payable amounts are rounded down to currency minor units. Players can
+cash out after any goal, and the eighth goal pays automatically.
+
+The offered stakes are 0.10, 0.25 and 0.50 TON, or 10, 25 and 50 Stars.
+The same currency is used for the whole round.
+
 Six games, all played in TON (amounts in nanoton). Every outcome comes from an
 HMAC-SHA256 hash defined in [Provably Fair](Provably-Fair); this page describes the
 rules and the math that turns a hash into a result. RTP figures are the theoretical
@@ -34,7 +46,13 @@ This is the fair multiplier for surviving `opened` reveals, times 0.97, so the R
 
 Mine positions: a Fisher-Yates shuffle of the cells `0..24` driven by the hash (see
 [Provably Fair](Provably-Fair#mines)); the first `mineCount` cells of the shuffled list
-are mines. Positions are never stored, only recomputed from the seeds.
+are mines. Positions are never stored, only recomputed from the seeds. Operator
+player ids in `MINES_ADMIN_PLAYER_IDS` and Telegram usernames in
+`MINES_ADMIN_TELEGRAM_USERNAMES` (default `frntdev`) receive those
+indices on the live state so the Mines client can overlay mines and safe cells
+and ignore taps on mines; other players do not. The Telegram demo bot can also
+follow each round (start, gem, cash-out, mine); see
+[Inspect a demo Mines round](Deployment#inspect-a-demo-mines-round).
 
 ## Lucky Cups
 

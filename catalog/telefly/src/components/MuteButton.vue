@@ -10,7 +10,7 @@ const emit = defineEmits<{ toggle: [] }>()
     class="mute press"
     type="button"
     :aria-pressed="muted"
-    :aria-label="muted ? 'Unmute sound' : 'Mute sound'"
+    :aria-label="muted ? 'Включить звук' : 'Выключить звук'"
     @click="emit('toggle')"
   >
     <component :is="muted ? PhSpeakerSlash : PhSpeakerHigh" :size="20" weight="bold" />

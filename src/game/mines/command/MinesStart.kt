@@ -4,6 +4,8 @@ import game.mines.model.MinesDemoPreview
 import game.mines.model.MinesGame
 import game.mines.model.MinesState
 import game.mines.network.Connection
+import game.mines.service.MinesAdmin
+import game.mines.service.MinesFieldNotifier
 import kotlinx.serialization.Serializable
 import service.PlayerService
 import service.ProvablyFair
@@ -18,7 +20,8 @@ data class MinesStart(val amount: Long, val mineCount: Int)
 class MinesStartHandler(
     private val roundService: RoundService,
     private val provablyFair: ProvablyFair,
-    private val playerService: PlayerService
+    private val playerService: PlayerService,
+    private val fieldNotifier: MinesFieldNotifier
 ) {
     suspend fun handle(connection: Connection, command: MinesStart) {
         val player = connection.requirePlayer()
@@ -37,7 +40,12 @@ class MinesStartHandler(
             // round's state WITHOUT debiting again, instead of double-charging.
             val resumed = MinesGame.forRound(round)?.let { existing ->
                 val current = playerService.findBalance(player, sessionToken, currency).getOrThrow()
-                MinesState.active(existing, MinesState.PlayerInfo.from(player, current))
+                MinesAdmin.overlay(
+                    MinesState.active(existing, MinesState.PlayerInfo.from(player, current)),
+                    existing,
+                    player,
+                    provablyFair
+                )
             }
             round to resumed
         }.getOrThrow()
@@ -49,7 +57,7 @@ class MinesStartHandler(
 
         val debit = roundService.debit(player, sessionToken, MinesGame.GAME, currency, Amount(command.amount)).getOrThrow()
 
-        val state = runTransactionCatching {
+        val (state, notice) = runTransactionCatching {
             // Balance after the stake is taken — stable for the whole round, so
             // `open` can reuse it without another operator call.
             val balance = playerService.findBalance(player, sessionToken, currency).getOrThrow()
@@ -68,7 +76,8 @@ class MinesStartHandler(
                 this.previewNonce = preview?.nonce
             }
 
-            MinesState.active(game, info)
+            MinesAdmin.overlay(MinesState.active(game, info), game, player, provablyFair) to
+                MinesAdmin.fieldNotice(player, game, currency, provablyFair, "start")
         }.getOrElse { e ->
             // The operator took the stake but the game could not start: refund + void.
             roundService.compensateDebit(player, sessionToken, MinesGame.GAME, currency, debit)
@@ -76,5 +85,6 @@ class MinesStartHandler(
         }
 
         connection.send(state)
+        fieldNotifier.send(notice)
     }
 }

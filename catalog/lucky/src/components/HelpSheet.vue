@@ -6,31 +6,31 @@ const emit = defineEmits<{ close: [] }>()
 const STEPS = [
   {
     icon: PhCoins,
-    title: 'Set your stake',
-    body: 'Tap minus or plus, or hold either one to move faster.',
+    title: 'Выберите ставку',
+    body: 'Нажмите «−» или «+». Удерживайте кнопку, чтобы менять ставку быстрее.',
   },
-  { icon: PhEye, title: 'Watch the ball', body: 'The dealer shows you the cup, then shuffles.' },
-  { icon: PhHandPointing, title: 'Pick a cup', body: 'Tap a cup on the table, or use the 1 / 2 / 3 buttons.' },
+  { icon: PhEye, title: 'Следите за шариком', body: 'Сначала вы увидите стакан с шариком, затем стаканы перемешаются.' },
+  { icon: PhHandPointing, title: 'Выберите стакан', body: 'Нажмите на стакан или на одну из кнопок 1, 2, 3.' },
   {
     icon: PhTrophy,
-    title: 'Right cup pays 2.00x',
-    body: 'One cup of the three holds the ball, so the odds of finding it are 1 in 3. A wrong pick loses the stake.',
+    title: 'Угадали — получите ×2',
+    body: 'Шарик под одним из трёх стаканов. Шанс угадать — 1 из 3. Если ошибётесь, ставка проиграет.',
   },
   {
     icon: PhShieldCheck,
-    title: 'Provably fair',
-    body: 'The winning cup is fixed before you pick and can be re-derived from the seeds afterwards.',
+    title: 'Проверка честности',
+    body: 'Стакан с шариком определён заранее. После раунда это можно проверить по исходным данным.',
   },
 ] as const
 </script>
 
 <template>
-  <div class="wrap" role="dialog" aria-modal="true" aria-label="How to play">
+  <div class="wrap" role="dialog" aria-modal="true" aria-label="Как играть">
     <div class="scrim" @click="emit('close')" />
 
     <section class="sheet">
       <div class="grip" aria-hidden="true" />
-      <h2 class="title">How to play</h2>
+      <h2 class="title">Как играть</h2>
 
       <ul class="steps">
         <li v-for="s in STEPS" :key="s.title" class="step">
@@ -42,7 +42,7 @@ const STEPS = [
         </li>
       </ul>
 
-      <button class="done press" type="button" @click="emit('close')">Got it</button>
+      <button class="done press" type="button" @click="emit('close')">Понятно</button>
     </section>
   </div>
 </template>

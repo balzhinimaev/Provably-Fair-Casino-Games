@@ -1,6 +1,6 @@
 import {
-  isErrorFrame,
   type ClientCommand,
+  type HistoryRound,
   type MinesState,
   type ServerFrame,
 } from './protocol'
@@ -31,6 +31,7 @@ export class MinesClient {
   private readonly stateHandlers = new Set<StateHandler>()
   private readonly errorHandlers = new Set<ErrorHandler>()
   private readonly statusHandlers = new Set<StatusHandler>()
+  private readonly historyHandlers = new Set<(rounds: HistoryRound[]) => void>()
 
   constructor(
     private readonly url: string,
@@ -84,6 +85,10 @@ export class MinesClient {
     this.send({ type: 'cashout' })
   }
 
+  requestHistory(): void {
+    this.send({ type: 'history' })
+  }
+
   disconnect(): void {
     this.closedByUser = true
     if (this.reconnectTimer != null) {
@@ -120,6 +125,10 @@ export class MinesClient {
     return () => this.statusHandlers.delete(handler)
   }
 
+  onHistory(handler: (rounds: HistoryRound[]) => void): void {
+    this.historyHandlers.add(handler)
+  }
+
   private send(command: ClientCommand): void {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(command))
@@ -135,7 +144,9 @@ export class MinesClient {
       this.emitError('malformed server frame')
       return
     }
-    if (isErrorFrame(frame)) {
+    if ('type' in frame && frame.type === 'history') {
+      this.historyHandlers.forEach((handler) => handler(frame.rounds))
+    } else if ('type' in frame && frame.type === 'error') {
       this.emitError(frame.error)
     } else {
       this.lastState = frame

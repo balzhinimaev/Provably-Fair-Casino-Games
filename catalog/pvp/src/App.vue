@@ -19,7 +19,7 @@ onMounted(() => {
   <GameScreen v-if="rule" />
   <ErrorScreen
     v-else
-    title="Unsupported currency"
-    :detail="`PvP is played in TON only - “${config.currency || '-'}” is not supported.`"
+    title="Валюта не поддерживается"
+    :detail="`Для PvP нужен счёт TON. Валюта «${config.currency || '—'}» не поддерживается.`"
   />
 </template>

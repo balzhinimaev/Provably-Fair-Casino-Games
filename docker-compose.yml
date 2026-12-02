@@ -48,6 +48,8 @@ services:
       DB_PASSWORD: postgres
       REDIS_URL: redis://redis:6379
       SERVER_PORT: "8080"
+      MINES_ADMIN_PLAYER_IDS: "${MINES_ADMIN_PLAYER_IDS:-}"
+      MINES_ADMIN_TELEGRAM_USERNAMES: "${MINES_ADMIN_TELEGRAM_USERNAMES:-frntdev}"
     ports:
       - "8080:8080"
 

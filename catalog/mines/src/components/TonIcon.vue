@@ -1,10 +1,12 @@
 <script setup lang="ts">
-// Official TON (The Open Network) logo, shown in place of the currency name/label.
-withDefaults(defineProps<{ size?: number }>(), { size: 15 })
+import { PhStar } from '@phosphor-icons/vue'
+
+withDefaults(defineProps<{ size?: number; currency?: string }>(), { size: 15, currency: 'TON' })
 </script>
 
 <template>
-  <svg
+  <PhStar v-if="currency === 'XTR'" class="ton-icon star" :size="size" weight="fill" role="img" aria-label="Звёзды Telegram" />
+  <svg v-else
     :width="size"
     :height="size"
     viewBox="0 0 56 56"
@@ -30,4 +32,5 @@ withDefaults(defineProps<{ size?: number }>(), { size: 15 })
   vertical-align: -0.15em;
   flex: none;
 }
+.star { color: var(--c-gold); filter: drop-shadow(0 0 1px #2d190b); }
 </style>

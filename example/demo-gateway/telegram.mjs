@@ -19,7 +19,14 @@ export function telegramAuth(botToken) {
   const sessionKey = hmac(botToken, 'Fair Casino Telegram session v1')
   const playerKey = hmac(botToken, 'Fair Casino Telegram player v1')
 
+  function playerIdOf(telegramId) {
+    if (!Number.isSafeInteger(telegramId) || telegramId < 1) return null
+    return `tg-${hmac(playerKey, String(telegramId)).toString('hex').slice(0, 32)}`
+  }
+
   return {
+    playerIdOf,
+
     verifyLaunch(initData, now = Math.floor(Date.now() / 1000)) {
       if (typeof initData !== 'string') return null
       const entries = Array.from(new URLSearchParams(initData))
@@ -38,8 +45,22 @@ export function telegramAuth(botToken) {
       try {
         const user = JSON.parse(params.get('user'))
         if (!Number.isSafeInteger(user?.id) || user.id < 1) return null
-        const playerId = `tg-${hmac(playerKey, String(user.id)).toString('hex').slice(0, 32)}`
-        return { playerId, fresh: now - Number(authDate) <= launchLifetime }
+        const playerId = playerIdOf(user.id)
+        if (!playerId) return null
+        const username = typeof user.username === 'string' && /^[A-Za-z0-9_]{1,32}$/.test(user.username)
+          ? user.username
+          : null
+        const firstName = typeof user.first_name === 'string' ? user.first_name.slice(0, 64) : null
+        const startRaw = params.get('start_param')
+        const startParam = typeof startRaw === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(startRaw) ? startRaw : null
+        return {
+          playerId,
+          fresh: now - Number(authDate) <= launchLifetime,
+          telegramId: user.id,
+          username,
+          firstName,
+          startParam,
+        }
       } catch {
         return null
       }

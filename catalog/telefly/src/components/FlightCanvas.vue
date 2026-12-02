@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { Application, Assets, Container, Graphics, Sprite, Text, Texture, type Ticker } from 'pixi.js'
+import aircraftUrl from '../assets/aircraft.webp?url'
 import type { LiveState } from '../composables/useTeleFly'
 import { token, tokenRgb } from '../theme'
 
@@ -20,6 +21,8 @@ const X_WINDOW_MS = 5200
 const TAU = 80
 const SAMPLE_MS = 25
 const PUFF_MS = 90
+const TAKEOFF_LIFT = 14
+const IDLE_PITCH = -0.12
 
 /** Altitude rungs. The plot is logarithmic, so without them the player cannot
  *  tell how far the next payout tier is. This is what fills the mid-screen. */
@@ -54,7 +57,7 @@ let topY = 0
 let plotH = 0
 let anchorX = 0
 let speed = 0
-let planeScale = 1
+let planeWidth = 0
 let launchX = 0
 
 // flight state
@@ -66,7 +69,6 @@ const points: { wx: number; mult: number }[] = []
 let sampleAccum = 0
 let puffAccum = 0
 let idlePhase = 0
-let planePrevX = 0
 let planePrevY = 0
 
 // crash state
@@ -163,7 +165,6 @@ function resetFlight(): void {
   elapsedMs = 0
   shown = 1
   prevShown = 1
-  planePrevX = launchX
   planePrevY = baseY
   points.length = 0
   crashing = false
@@ -173,7 +174,7 @@ function resetFlight(): void {
   if (plane) {
     plane.alpha = 1
     plane.visible = true
-    plane.rotation = 0
+    plane.rotation = IDLE_PITCH
   }
   fx?.removeChildren()
   puffLayer?.removeChildren()
@@ -242,7 +243,10 @@ function drawTrail(cameraX: number, headX: number, headY: number): void {
 
 function spawnPuff(px: number, py: number): void {
   if (!puffLayer || reduceMotion) return
-  const g = new Graphics().circle(0, 0, 3 + Math.random() * 4).fill({ color: WHITE, alpha: 0.3 })
+  const radius = 2 + Math.random() * 2
+  const g = new Graphics()
+    .ellipse(0, 0, radius * 1.6, radius).fill({ color: TRAIL, alpha: 0.18 })
+    .ellipse(1, 0, radius, radius * 0.6).fill({ color: TRAIL_EDGE, alpha: 0.45 })
   g.x = px
   g.y = py
   puffLayer.addChild(g)
@@ -300,7 +304,10 @@ function spawnFlyby(name: string, detail: string): void {
   const mini = planeTex ? new Sprite(planeTex) : new Graphics().poly([14, 0, -10, -8, -10, 8]).fill({ color: TRAIL })
   if (mini instanceof Sprite) {
     mini.anchor.set(0.5)
-    mini.scale.set((Math.min(viewW, viewH) * 0.1) / (planeTex!.width || 100))
+    const scale = (Math.min(viewW, viewH) * 0.1) / mini.texture.width
+    mini.scale.set(-scale, scale)
+  } else {
+    mini.scale.x = -1
   }
   const label = new Text({
     text: `${name}\n${detail}`,
@@ -383,24 +390,22 @@ function loop(ticker: Ticker): void {
     while (points.length > 2 && launchX + points[0].wx - cameraX < -40) points.shift()
     drawTrail(cameraX, sx, sy)
 
-    // Rotation from the plane's own per-frame velocity (continuous, so no twitch),
-    // heavily eased.
-    const dx = sx - planePrevX
-    const dy = sy - planePrevY
-    if (Math.hypot(dx, dy) > 0.4) {
-      const targetRot = Math.atan2(dy, dx) * 0.5
-      plane.rotation += (targetRot - plane.rotation) * 0.08
-    }
-    planePrevX = sx
+    // World speed keeps the jet's pitch stable after the camera starts tracking it.
+    const climb = Math.max(0, planePrevY - sy)
+    const targetPitch = IDLE_PITCH - 0.27 * Math.atan2(climb, speed * dt)
+    plane.rotation += (targetPitch - plane.rotation) * (1 - Math.exp(-dt / 155))
     planePrevY = sy
     plane.x = sx
-    plane.y = sy
+    const lift = TAKEOFF_LIFT * Math.exp(-elapsedMs / 360)
+    const drift = reduceMotion ? 0 : Math.sin(elapsedMs / 420) * 2
+    plane.y = sy - lift + drift
     plane.visible = true
 
     puffAccum += dt
     if (puffAccum >= PUFF_MS) {
       puffAccum = 0
-      spawnPuff(sx - Math.cos(plane.rotation) * planeScale * 54, sy - Math.sin(plane.rotation) * planeScale * 54)
+      const exhaustOffset = planeWidth * 0.32
+      spawnPuff(plane.x - Math.cos(plane.rotation) * exhaustOffset, plane.y - Math.sin(plane.rotation) * exhaustOffset)
     }
   } else if (live.phase === 'CRASHED') {
     if (crashing) {
@@ -419,10 +424,9 @@ function loop(ticker: Ticker): void {
     plane.visible = true
     plane.alpha = 1
     plane.x = launchX
-    plane.y = baseY - 14 + (reduceMotion ? 0 : Math.sin(idlePhase) * 4)
-    plane.rotation = -0.12
-    planePrevX = plane.x
-    planePrevY = plane.y
+    plane.y = baseY - TAKEOFF_LIFT + (reduceMotion ? 0 : Math.sin(idlePhase) * 2)
+    plane.rotation = IDLE_PITCH
+    planePrevY = baseY
   }
 }
 
@@ -445,12 +449,13 @@ function fit(): void {
   anchorX = viewW * 0.68
   launchX = viewW * 0.16
   speed = anchorX / X_WINDOW_MS
-  planeScale = Math.max(1, Math.min(viewW, viewH) / 360)
+  planeWidth = Math.min(184, viewW * 0.32, viewH * 0.36)
 
   if (planeSprite) {
-    planeSprite.scale.set((Math.min(viewW, viewH) * 0.3) / (planeTex?.width || 240))
+    planeSprite.scale.set(planeWidth / planeSprite.texture.width)
   } else if (plane) {
-    plane.scale.set(planeScale)
+    planeWidth = 40 * Math.max(1, Math.min(viewW, viewH) / 360)
+    plane.scale.set(planeWidth / 40)
   }
   if (trailFill) {
     trailFill.x = 0
@@ -482,13 +487,12 @@ onMounted(async () => {
   if (import.meta.env.DEV) (window as unknown as { __teleflyApp: Application }).__teleflyApp = pixi
 
   // Rung labels must not paint in a fallback face and then reflow to Geist.
-  await document.fonts.ready.catch(() => undefined)
-  planeTex = await Assets.load(import.meta.env.BASE_URL + 'plane.svg').catch(() => null)
-  if (disposed) {
-    pixi.destroy(true, { children: true })
-    app = null
-    return
-  }
+  const [texture] = await Promise.all([
+    Assets.load<Texture>(new URL(aircraftUrl, document.baseURI).href).catch(() => null),
+    document.fonts.ready.catch(() => undefined),
+  ])
+  if (disposed) return
+  planeTex = texture
 
   grid = new Graphics()
   rungLabels = new Container()

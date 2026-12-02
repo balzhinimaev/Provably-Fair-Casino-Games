@@ -10,10 +10,8 @@ import util.Currency
 import util.runTransactionCatching
 
 /**
- * auth — resolve player from (token, operator), store player + currency (always
- * TON) + the player's provably-fair [clientSeed], register, return state. Plinko is
- * instant, so there is never an in-progress round to restore — auth always answers
- * WAIT. Any client-sent `currency` is ignored; the engine plays in TON only.
+ * auth — resolve player from (token, operator), store player + currency
+ * (TON or XTR). Plinko is instant, so auth always answers WAIT.
  */
 @Serializable
 data class PlinkoAuth(
@@ -30,7 +28,7 @@ class PlinkoAuthHandler(
 ) {
     suspend fun handle(connection: Connection, command: PlinkoAuth) {
         val player = playerService.findByToken(command.token, command.operator).getOrThrow()
-        val currency = Currency.TON
+        val currency = Currency.ofClient(command.currency)
         val clientSeed = provablyFair.sanitizeClientSeed(command.clientSeed)
         registry.register(player.id.value, connection)
         connection.authenticate(player, currency, command.token, clientSeed)

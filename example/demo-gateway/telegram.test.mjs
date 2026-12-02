@@ -8,14 +8,15 @@ const auth = telegramAuth(token)
 const now = 1_800_000_000
 const playerId = auth.verifyLaunch(launch(now), now).playerId
 
-function launch(authDate, user = { id: 4503599627370495, first_name: 'Анна + 李' }) {
+function launch(authDate, user = { id: 4503599627370495, first_name: 'Анна + 李' }, extra = {}) {
   const fields = {
     auth_date: String(authDate),
     query_id: 'test',
     signature: 'telegram-third-party-signature',
     user: JSON.stringify(user),
+    ...extra,
   }
-  const check = Object.entries(fields).map(([key, value]) => `${key}=${value}`).join('\n')
+  const check = Object.keys(fields).sort().map(key => `${key}=${fields[key]}`).join('\n')
   const key = createHmac('sha256', 'WebAppData').update(token).digest()
   const hash = createHmac('sha256', key).update(check).digest('hex')
   return new URLSearchParams({ ...fields, hash }).toString()
@@ -23,9 +24,34 @@ function launch(authDate, user = { id: 4503599627370495, first_name: 'Анна +
 
 test('verifies Telegram fields and handles launch age', () => {
   assert.match(playerId, /^tg-[a-f0-9]{32}$/)
+  assert.equal(auth.playerIdOf(4503599627370495), playerId)
+  assert.equal(auth.playerIdOf(0), null)
   assert.notEqual(auth.verifyLaunch(launch(now, { id: 42 }), now).playerId, playerId)
-  assert.deepEqual(auth.verifyLaunch(launch(now - 300), now), { playerId, fresh: true })
-  assert.deepEqual(auth.verifyLaunch(launch(now - 301), now), { playerId, fresh: false })
+  assert.deepEqual(auth.verifyLaunch(launch(now - 300), now), {
+    playerId,
+    fresh: true,
+    telegramId: 4503599627370495,
+    username: null,
+    firstName: 'Анна + 李',
+    startParam: null,
+  })
+  assert.deepEqual(auth.verifyLaunch(launch(now - 301), now), {
+    playerId,
+    fresh: false,
+    telegramId: 4503599627370495,
+    username: null,
+    firstName: 'Анна + 李',
+    startParam: null,
+  })
+  assert.equal(
+    auth.verifyLaunch(launch(now, { id: 42 }, { start_param: 'ref_AB23CD45' }), now).startParam,
+    'ref_AB23CD45',
+  )
+  assert.equal(auth.verifyLaunch(launch(now, { id: 42 }, { start_param: 'bad code' }), now).startParam, null)
+  assert.equal(
+    auth.verifyLaunch(launch(now, { id: 42, username: 'alice_user', first_name: 'S' }), now).username,
+    'alice_user',
+  )
   assert.equal(auth.verifyLaunch(launch(now + 31), now), null)
   assert.equal(auth.verifyLaunch(launch(now, { id: '42' }), now), null)
 })

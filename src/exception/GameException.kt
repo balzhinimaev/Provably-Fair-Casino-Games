@@ -12,7 +12,7 @@ class RoundNotFoundException : GameException("Active round not found")
 class RoundAlreadyClosedException : GameException("Round already closed")
 
 /** The operator declined a webhook call (e.g. insufficient funds, rejected debit). */
-class OperatorRejectedException(message: String) : GameException(message)
+class OperatorRejectedException(message: String, val status: Int? = null) : GameException(message)
 
 /** TeleFly: a bet arrived outside the betting window. */
 class BettingClosedException : GameException("Betting is closed")

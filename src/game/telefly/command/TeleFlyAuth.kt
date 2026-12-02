@@ -8,9 +8,8 @@ import service.PlayerService
 import util.Currency
 
 /**
- * auth — resolve player from (token, operator), store player + currency (always
- * TON), register, return live state. Any client-sent `currency` is ignored; the
- * engine plays in TON only.
+ * auth — resolve player from (token, operator), store player + currency
+ * (TON or XTR), register, return live state.
  */
 @Serializable
 data class TeleFlyAuth(val token: String, val operator: String, val currency: String? = null)
@@ -22,7 +21,7 @@ class TeleFlyAuthHandler(
 ) {
     suspend fun handle(connection: Connection, command: TeleFlyAuth) {
         val player = playerService.findByToken(command.token, command.operator).getOrThrow()
-        val currency = Currency.TON
+        val currency = Currency.ofClient(command.currency)
         registry.register(player.id.value, connection)
         connection.authenticate(player, currency, command.token)
 

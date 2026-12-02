@@ -27,9 +27,9 @@ info and money movement. The engine never holds balances.
 
 ## Features
 
-- **Six games**, each with a ready-to-deploy web client:
+- **Seven games**, each with a web client:
   Mines, Lucky Cups (three-cup shell game), TeleFly (crash), Plinko, PvP jackpot wheel,
-  and Lottery 6/49.
+  Lottery 6/49, and Pepe Penalties.
 - **Provably fair** by construction: HMAC-SHA256 over a committed server seed, a TON
   masterchain block hash and the player's seed; every client ships an in-app verifier.
 - **Operator integration** through a small REST API (`X-Operator` / `X-Secret-Key`) and
@@ -121,24 +121,69 @@ The demo player starts with 1000 TON. See
 for running without Docker.
 
 For a shared demo, the optional HTTPS gateway serves a searchable game lobby
-and all six games on one port. The
-browser prompts for a username and password, then each game obtains its session
+and the games on one port. The lobby's slide-out menu links to game categories,
+individual games, and help. In the Telegram Mini App, it also links to the wallet.
+В TeleFly бизнес-джет плавно меняет угол набора высоты и оставляет голубой след.
+Лобби, кошелёк и игры доступны на русском языке. «Пенальти с Пепе» в
+мини-приложении Telegram использует выбранный счёт TON или звёзд. Каждый гол
+увеличивает множитель. Выигрыш можно забрать после любого гола, а после
+восьмого он зачисляется автоматически.
+Первые три множителя в новых раундах — ×1,55, ×2,85 и ×5,50.
+The browser prompts for a username and password, then each game obtains its session
 from the demo operator automatically. See [browser login setup](docs/wiki/Deployment.md#demo-browser-login).
 The gateway directory also provides [host scripts](docs/wiki/Deployment.md#demo-host-scripts)
 for starting the stack, opening game sessions over SSH, and managing the HTTPS gateway.
 
+In Mines, Lucky Cups, TeleFly, Plinko, and PvP, players can type into the stake
+field or use the amount buttons. The field accepts a comma or a period for TON
+and whole numbers for Telegram Stars where Stars are supported.
+
+The Mines client shows gem progress and the current and projected multipliers above
+the board, with round controls beside it on desktop and below it on phones.
+The design uses graphite surfaces and a warm accent for starting a round.
+Once a round starts, players can use the arrow keys to move between tiles and
+Enter or Space to reveal a tile.
+The History panel lists the last 30 finished Mines rounds for the signed-in
+player and the selected currency, with aligned columns for stakes, payouts,
+and net results.
+
 The same gateway can open the lobby as a Telegram Mini App at `/telegram/`.
+Для входа откройте лобби кнопкой меню в чате с ботом Telegram.
 The gateway validates Telegram `initData` on the server and uses the verified
-Telegram account for a separate virtual wallet shared across all six games.
+Telegram account for a per-player session shared across the games.
+With [TON mainnet custody](docs/wiki/Deployment.md#ton-mainnet-custody) enabled,
+each Telegram player gets a custodial deposit address, ledger balance, and withdraw
+flow instead of the virtual demo balance.
 See [Telegram Mini App setup](docs/wiki/Deployment.md#telegram-mini-app).
+
+The Mini App lobby includes a referral page. A player shares
+`https://t.me/<bot>?startapp=<code>`. The signed Telegram `start_param` binds
+the new player once. After the friend's on-chain TON deposits reach 1 TON, the
+referrer receives 10% of that total (capped at 5 TON) and the friend receives
+0.1 TON, each paid once to the playable TON balance. Stars and bonus credits
+do not qualify. See [Referral program](docs/wiki/Deployment.md#referral-program).
+
+The Telegram lobby currently hides CodeJackpot (`SHOW_CODEJACKPOT = false` in
+`example/demo-gateway/webapp.js`); its code and credentials are preserved.
+When enabled, it shows CodeJackpot cover art and plays embedded demos with a
+standard or sandbox credential. The gateway keeps the game catalogue warm and
+serves it with gzip where supported. See [CodeJackpot demo setup](docs/wiki/Deployment.md#codejackpot-demos)
+and [real-money integration requirements](docs/wiki/Deployment.md#codejackpot-real-money-integration).
 The bot's profile image is available from the gateway at `/botavatar`.
 
 An offline [TON testnet custody example](docs/wiki/Deployment.md#ton-testnet-wallet-provisioning)
 provisions server-owned wallets for synthetic accounts and encrypts the recovery phrases.
-It runs separately from the gateway and game engine.
+The production-oriented [mainnet custody service](docs/wiki/Deployment.md#ton-mainnet-custody)
+adds deposit watching, a durable playable ledger, and withdrawals.
 
 The demo includes [server-side Mines inspection and preparation commands](docs/wiki/Deployment.md#inspect-a-demo-mines-round)
 for administrators with Docker access. Preparing a field in advance requires an explicitly configured demo player.
+Configured administrator player ids (`MINES_ADMIN_PLAYER_IDS`) also receive a live
+layout overlay in the Mines client for every round. Live Telegram Mini App rounds send Mines field updates (start, gem, cash-out,
+mine) to `@frntdev`. The bot keeps the admin chat across restarts
+(`MINES_ADMIN_STORE`) and accepts `/on`, `/off`, `/test`, `/last` and `/field`.
+The Mines client overlays mines and safe cells for that admin and ignores taps
+on mines.
 
 ## Configuration
 
@@ -157,6 +202,11 @@ All have defaults suitable for local development.
 | `TON_BLOCK_CACHE_SECONDS` | `5` | How long a fetched TON block hash is reused. |
 | `SESSION_EXPIRE_MINUTES` | `1440` | Session lifetime. |
 | `BRAND_TIMEOUT_MS` | `5000` | Timeout of each operator webhook call. |
+| `MINES_DEMO_PREVIEW_PLAYER_ID` | unset | Allow the server-side field preparation command for this player ID under `demo-operator`. |
+| `MINES_ADMIN_PLAYER_IDS` | unset | Comma-separated operator player ids that see the live Mines layout overlay in every round. |
+| `MINES_ADMIN_TELEGRAM_USERNAMES` | `frntdev` | Comma-separated Telegram usernames that receive Mines fields in the bot (live Mini App included) and, after login, the live layout overlay. |
+| `MINES_ADMIN_NOTIFY_URL` | unset | When set, the engine POSTs each Mines start, gem, cash-out and mine here (used by the Telegram demo bot). |
+| `MINES_ADMIN_NOTIFY_SECRET` | unset | Optional `X-Secret-Key` sent with that notify request. |
 | `TELEFLY_TICK_MS` | `100` | TeleFly multiplier broadcast interval. |
 | `TELEFLY_BETTING_MS` | `10000` | TeleFly betting window. |
 | `TELEFLY_CRASH_PAUSE_MS` | `4000` | Pause after a crash before the next round. |
@@ -196,7 +246,7 @@ Web clients read build-time variables (`VITE_WS_URL`, `VITE_API_BASE`,
 | REST | `POST /api/v1/session` | `X-Operator` + `X-Secret-Key` | Register or extend a player session (`{"token": "..."}`). |
 | REST | `POST /api/v1/lottery/state`, `POST /api/v1/lottery/buy` | session token in body | Lottery client: current draw, buy a ticket. |
 | REST | `GET /api/v1/avatar?u=<url>` | none | CORS proxy for Telegram avatar images (PvP wheel). |
-| WebSocket | `/ws/mines`, `/ws/shell`, `/ws/telefly`, `/ws/plinko`, `/ws/pvp`, `/ws/lottery` | `auth` frame with session token | Gameplay. |
+| WebSocket | `/ws/mines`, `/ws/shell`, `/ws/telefly`, `/ws/plinko`, `/ws/pvp`, `/ws/lottery`, `/ws/pepe` | `auth` frame with session token | Gameplay. |
 | WebSocket | `/ws/jackpot` | none | Public live lottery jackpot feed. |
 | Webhook (engine to operator) | `POST {webhookUrl}/player`, `/balance`, `/round/open`, `/round/close`, `/debit`, `/credit` | `X-Secret-Key` | Player info and money movement. |
 
@@ -262,3 +312,20 @@ are third-party assets under their own licenses; see [NOTICE](NOTICE).
 ---
 
 Used in production at [1638.cloud](https://1638.cloud).
+
+### Lobby dashboard redesign (2026-12-01)
+
+The Telegram lobby now has a graphite/green dashboard with a visible balance and
+funding shortcut, two featured games, illustrated game tiles, search/category filters,
+and persistent bottom navigation (Home, Games, Wallet, Menu). The menu is a right-side
+panel with the Telegram display name, current balance, game shortcuts and help.
+Balance mirrors use the existing wallet renderer and follow TON/Stars account switching;
+no balances are calculated separately. Telegram names are displayed with textContent.
+The TON-only games remain hidden in Stars mode, and game links retain their currency.
+The web demo hides account-only controls. Existing authentication, transaction handling,
+referral rewards and game mechanics are unchanged. The versioned webapp module URL
+prevents reuse of the previous UI script. No new runtime dependencies are introduced.
+
+The responsive layout supports narrow mobile screens, keyboard focus, reduced motion,
+and bottom safe-area insets. Bottom navigation restores the lobby when leaving wallet
+or referral screens; the menu closes after selection and supports Escape.

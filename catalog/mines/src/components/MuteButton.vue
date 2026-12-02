@@ -10,7 +10,7 @@ const emit = defineEmits<{ toggle: [] }>()
     class="mute press"
     type="button"
     :aria-pressed="muted"
-    :aria-label="muted ? 'Unmute sound' : 'Mute sound'"
+    :aria-label="muted ? 'Включить звук' : 'Выключить звук'"
     @click="emit('toggle')"
   >
     <component :is="muted ? PhSpeakerSlash : PhSpeakerHigh" :size="20" weight="bold" />
@@ -25,20 +25,12 @@ const emit = defineEmits<{ toggle: [] }>()
   width: var(--tap);
   height: var(--tap);
   padding: 0;
-  border-radius: var(--r-chip);
-  border: 1px solid var(--c-line);
-  background: rgba(21, 30, 42, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--c-text-2);
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mines-muted);
   cursor: pointer;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .mute {
-    background: var(--c-surface);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
+.mute:hover { background: var(--mines-hover); color: var(--c-text); }
 </style>

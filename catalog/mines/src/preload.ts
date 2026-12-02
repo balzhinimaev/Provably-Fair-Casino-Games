@@ -37,25 +37,10 @@ function setProgress(p: number): void {
   if (fill) fill.style.width = `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%`
 }
 
-/** Loads a plain image (the CSS backdrop, which Pixi does not manage). */
-function loadImage(url: string): Promise<void> {
-  return new Promise((resolve) => {
-    const img = new Image()
-    img.onload = img.onerror = () => resolve()
-    img.src = url
-  })
-}
-
 export function startPreload(): void {
   registerGameAssets()
 
-  // Sprites are the heaviest — give them the first 70% of the bar.
-  const texP = Assets.load([...CELL_ALIASES], (frac) => setProgress(frac * 0.7)).then(() =>
-    setProgress(0.7),
-  )
-  const bgP = loadImage(import.meta.env.BASE_URL + 'bg.webp').then(() => setProgress(1))
-
-  Promise.all([texP, bgP]).then(() => {
+  Assets.load([...CELL_ALIASES], setProgress).then(() => {
     setProgress(1)
     assetsDone = true
     resolveAssets()

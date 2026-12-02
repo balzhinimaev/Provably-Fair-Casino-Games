@@ -1,16 +1,81 @@
 services:
+  engine:
+    environment:
+      MINES_ADMIN_NOTIFY_URL: http://demo-session:8081/mines/field
+      MINES_ADMIN_NOTIFY_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      MINES_ADMIN_PLAYER_IDS: "${MINES_ADMIN_PLAYER_IDS:-}"
+      MINES_ADMIN_TELEGRAM_USERNAMES: "${MINES_ADMIN_TELEGRAM_USERNAMES:-frntdev}"
+
+  operator:
+    depends_on:
+      - custody-mainnet
+    environment:
+      CUSTODY_URL: http://custody-mainnet:8091
+      OPERATOR_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      OPERATOR_START_BALANCE: "0"
+
+  custody-mainnet:
+    image: node:24-bookworm-slim
+    working_dir: /srv/custody
+    command: ["node", "server.mjs"]
+    environment:
+      CUSTODY_PORT: "8091"
+      CUSTODY_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      OPERATOR_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      OPERATOR_START_BALANCE: "0"
+      TON_MAINNET_WALLET_DB: /var/lib/fair-casino/mainnet-wallets.sqlite
+      TON_MAINNET_LEDGER_DB: /var/lib/fair-casino/mainnet-ledger.sqlite
+      TON_MAINNET_PROFILE_DB: /var/lib/fair-casino/telegram-profiles.sqlite
+      TON_MAINNET_WALLET_KEY_FILE: /run/secrets/fair-casino-ton-mainnet-key
+      TON_API_URL: "${TON_API_URL:-https://toncenter.com/api/v2/jsonRPC}"
+      TON_API_KEY: "${TON_API_KEY:-}"
+      TON_DEPOSIT_POLL_MS: "${TON_DEPOSIT_POLL_MS:-20000}"
+    volumes:
+      - ./example/custody-mainnet:/srv/custody:ro
+      - custody-mainnet-data:/var/lib/fair-casino
+      - type: bind
+        source: "${TON_MAINNET_WALLET_KEY_FILE:?Set TON_MAINNET_WALLET_KEY_FILE}"
+        target: /run/secrets/fair-casino-ton-mainnet-key
+        read_only: true
+        bind:
+          create_host_path: false
+    restart: unless-stopped
+
   demo-session:
     image: node:24-bookworm-slim
     command: ["node", "/srv/demo/session.mjs"]
+    depends_on:
+      - custody-mainnet
     environment:
       DEMO_PLAYER_ID: "${DEMO_PLAYER_ID:-42}"
       TELEGRAM_BOT_TOKEN_FILE: /run/secrets/fair-casino-telegram-token
+      CODEJACKPOT_DEMO_CONFIG_FILE: /run/secrets/fair-casino-codejackpot-demo
+      CUSTODY_URL: http://custody-mainnet:8091
+      CUSTODY_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      OPERATOR_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      MINES_ADMIN_PLAYER_IDS: "${MINES_ADMIN_PLAYER_IDS:-}"
+      MINES_ADMIN_TELEGRAM_USERNAMES: "${MINES_ADMIN_TELEGRAM_USERNAMES:-frntdev}"
+      MINES_ADMIN_TELEGRAM_CHAT_IDS: "${MINES_ADMIN_TELEGRAM_CHAT_IDS:-}"
+      MINES_ADMIN_NOTIFY_SECRET: "${CUSTODY_SECRET:-demo-secret}"
+      MINES_ADMIN_STORE: /var/lib/fair-casino-session/mines-admin.sqlite
+      REFERRAL_STORE: /var/lib/fair-casino-session/referrals.sqlite
     volumes:
       - ./example/demo-gateway/session.mjs:/srv/demo/session.mjs:ro
+      - ./example/demo-gateway/mines-field.mjs:/srv/demo/mines-field.mjs:ro
+      - ./example/demo-gateway/mines-admin-store.mjs:/srv/demo/mines-admin-store.mjs:ro
+      - ./example/demo-gateway/codejackpot.mjs:/srv/demo/codejackpot.mjs:ro
       - ./example/demo-gateway/telegram.mjs:/srv/demo/telegram.mjs:ro
+      - ./example/demo-gateway/referral.mjs:/srv/demo/referral.mjs:ro
+      - demo-session-data:/var/lib/fair-casino-session
       - type: bind
         source: "${DEMO_TELEGRAM_TOKEN_FILE:-/dev/null}"
         target: /run/secrets/fair-casino-telegram-token
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${CODEJACKPOT_DEMO_CONFIG_FILE:-${CODEJACKPOT_SANDBOX_CONFIG_FILE:-/dev/null}}"
+        target: /run/secrets/fair-casino-codejackpot-demo
         read_only: true
         bind:
           create_host_path: false
@@ -29,6 +94,7 @@ services:
       - ./example/demo-gateway/index.html:/srv/demo/index.html:ro
       - ./example/demo-gateway/webapp.js:/srv/demo/telegram/webapp.js:ro
       - ./example/demo-gateway/lobby:/srv/demo/lobby:ro
+      - ./example/demo-gateway/penalty:/srv/demo/penalty:ro
       - type: bind
         source: "${DEMO_AUTH_FILE:?Set DEMO_AUTH_FILE}"
         target: /etc/nginx/demo.htpasswd
@@ -42,3 +108,5 @@ volumes:
   demo-tls:
     external: true
     name: "${DEMO_TLS_VOLUME:?Set DEMO_TLS_VOLUME}"
+  custody-mainnet-data:
+  demo-session-data:

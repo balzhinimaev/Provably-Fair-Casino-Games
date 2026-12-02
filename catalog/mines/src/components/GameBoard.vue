@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Application,
   Assets,
   Container,
-  type FederatedPointerEvent,
+  FillGradient,
   Graphics,
   Sprite,
   Text,
@@ -20,6 +20,8 @@ const props = defineProps<{
   cells: { index: number; multiplier: number }[]
   /** Index of the mine that was hit (FAIL), or null. */
   mineIndex: number | null
+  /** Live mine indices shown as an overlay (administrator sessions only). */
+  hiddenMines?: number[]
   /** Cells are clickable only while a round is active. */
   interactive: boolean
   /** Bumped by the parent to fire the cash-out accent burst. */
@@ -30,20 +32,28 @@ const emit = defineEmits<{ open: [index: number] }>()
 
 const GRID = 5
 const COUNT = GRID * GRID
-const GAP = 8
-const RADIUS_RATIO = 14 / 65
+const GAP = 7
+const PAD = 9
+const RADIUS_RATIO = 0.14
+const tiles = Array.from({ length: COUNT }, (_, index) => index)
+const boardControls = ref<HTMLElement | null>(null)
+const focusedTile = ref(0)
+const revealed = computed(() => new Set(props.cells.map(({ index }) => index)))
+const hidden = computed(() => new Set(props.hiddenMines ?? []))
+const idleFinish = tileFinish(0x30383d, 0x1a2025)
+const liveFinish = tileFinish(0x42423e, 0x22292e)
+const ghostFinish = tileFinish(0x7a2430, 0x2c1016)
+const safeFinish = tileFinish(0x2d554c, 0x1a302c)
 
 /** Idle cells sit back so "round not started" is visible at a glance rather
  *  than inferred from the button label. Deep enough to read as inactive, not so
  *  deep that the board stops looking like a board. */
-const IDLE_ALPHA = 0.78
+const IDLE_ALPHA = 0.87
 
 interface CellNode {
   container: Container
   tile: Graphics
   sprite: Sprite
-  hovered: boolean
-  pressed: boolean
 }
 
 const host = ref<HTMLDivElement | null>(null)
@@ -75,55 +85,61 @@ function tween(durationMs: number, onUpdate: (t: number) => void, onDone?: () =>
   app.ticker.add(step)
 }
 
-/** Matches --e-out in tokens.css: fast on the first frames, so a tap reads as
- *  acknowledged at the instant the finger lifts. */
-function easeOut(t: number): number {
-  return 1 - Math.pow(1 - t, 3)
-}
-
 function backOut(t: number): number {
   const s = 1.3
   const u = t - 1
   return u * u * ((s + 1) * u + s) + 1
 }
 
-function tweenScale(c: Container, to: number, ms = 120) {
-  const from = c.scale.x
-  tween(ms, (t) => c.scale.set(from + (to - from) * easeOut(t)))
+type CellLook = 'closed' | 'gem' | 'mine' | 'ghost' | 'safe'
+
+function tileFinish(highlight: number, base: number) {
+  return new FillGradient({
+    start: { x: 0, y: 0 },
+    end: { x: 0.5, y: 1 },
+    colorStops: [{ offset: 0, color: highlight }, { offset: 1, color: base }],
+  })
 }
 
-type CellLook = 'closed' | 'gem' | 'mine'
-
-/** Paints one tile. The top inner highlight is what makes a flat rounded rect
- *  read as a physical object on a dark backdrop; a drop shadow alone does not. */
+/** Paints a recessed cell with an engraved diamond while it is covered. */
 function paintTile(g: Graphics, look: CellLook, size: number, live: boolean) {
   const r = size * RADIUS_RATIO
   const fill =
     look === 'gem'
-      ? token('--c-surface-2', 0x1d2836)
-      : look === 'mine'
-        ? 0x3a1c22
-        : token('--c-surface-2', 0x1d2836)
+      ? 0x143738
+      : look === 'mine' || look === 'ghost'
+        ? look === 'ghost'
+          ? ghostFinish
+          : 0x3a1c22
+        : look === 'safe'
+          ? safeFinish
+          : live
+            ? liveFinish
+            : idleFinish
   const edge =
-    look === 'gem'
+    look === 'gem' || look === 'safe'
       ? token('--gem', 0x35d0e8)
-      : look === 'mine'
+      : look === 'mine' || look === 'ghost'
         ? token('--c-lose', 0xff5a65)
         : live
-          ? token('--c-brand', 0x2a9fe8)
-          : 0xffffff
+          ? token('--mines-accent', 0xe8ca91)
+          : 0x99a7ac
 
   g.clear()
     .roundRect(0, 0, size, size, r)
-    .fill({ color: fill })
-    .stroke({ color: edge, width: 1.5, alpha: look === 'closed' ? (live ? 0.4 : 0.14) : 0.85 })
+    .fill(fill)
+    .stroke({
+      color: edge,
+      width: look === 'ghost' || look === 'safe' ? 1.6 : 1,
+      alpha: look === 'closed' ? (live ? 0.32 : 0.2) : 0.9,
+    })
 
-  // Inner top-edge highlight, clipped to the upper half of the tile.
-  g.roundRect(1.5, 1.5, size - 3, size * 0.5, r).stroke({
-    color: 0xffffff,
-    width: 1,
-    alpha: 0.06,
-  })
+  if (look === 'closed' || look === 'safe') {
+    const center = size / 2
+    const mark = size * (look === 'safe' ? 0.14 : 0.105)
+    g.poly([center, center - mark, center + mark, center, center, center + mark, center - mark, center])
+      .stroke({ color: edge, width: 1.15, alpha: look === 'safe' ? 0.95 : live ? 0.7 : 0.4 })
+  }
 }
 
 /** Gem: grows in with a soft overshoot. Never from scale 0 — nothing in the
@@ -243,42 +259,16 @@ function buildCells() {
     sprite.alpha = 0
     container.addChild(tile, sprite)
 
-    const node: CellNode = { container, tile, sprite, hovered: false, pressed: false }
-
-    container.on('pointerover', (e: FederatedPointerEvent) => {
-      if (e.pointerType === 'touch') return
-      node.hovered = true
-      tweenScale(container, 1.05)
-    })
-    container.on('pointerout', () => {
-      node.hovered = false
-      if (!node.pressed) tweenScale(container, 1)
-    })
-    container.on('pointerdown', () => {
-      node.pressed = true
-      tweenScale(container, 0.93, 90)
-    })
-    container.on('pointerup', () => {
-      node.pressed = false
-      tweenScale(container, node.hovered ? 1.05 : 1)
-    })
-    container.on('pointerupoutside', () => {
-      node.pressed = false
-      tweenScale(container, 1)
-    })
-    container.on('pointertap', () => emit('open', i))
-
     app.stage.addChild(container)
-    cellNodes[i] = node
+    cellNodes[i] = { container, tile, sprite }
   }
 }
 
 function layout() {
   if (viewW === 0 || viewH === 0 || cellNodes.length === 0) return
-  const PAD = 14
   const wBased = (viewW - 2 * PAD - GAP * (GRID - 1)) / GRID
   const hBased = (viewH - 2 * PAD - GAP * (GRID - 1)) / GRID
-  cellSize = Math.max(0, Math.min(wBased, hBased))
+  cellSize = Math.max(1, Math.min(wBased, hBased))
   const gridSize = cellSize * GRID + GAP * (GRID - 1)
   const originX = (viewW - gridSize) / 2
   const originY = (viewH - gridSize) / 2
@@ -300,18 +290,20 @@ function layout() {
 function render() {
   if (!tex) return
   const multiplierByIndex = new Map(props.cells.map((c) => [c.index, c.multiplier]))
-  const revealedSet = new Set(props.cells.map((c) => c.index))
+  const revealedSet = revealed.value
   const newDiamonds = [...revealedSet].filter((i) => !prevRevealed.has(i))
 
   for (let i = 0; i < COUNT; i++) {
     const { container, tile, sprite } = cellNodes[i]
     const isMine = props.mineIndex === i
     const isGem = revealedSet.has(i)
-    const look: CellLook = isMine ? 'mine' : isGem ? 'gem' : 'closed'
-    const clickable = props.interactive && !isGem && !isMine
+    const overlay = hidden.value.size > 0
+    const isGhost = !isMine && !isGem && hidden.value.has(i)
+    const isSafe = !isMine && !isGem && overlay && !hidden.value.has(i)
+    const look: CellLook = isMine ? 'mine' : isGem ? 'gem' : isGhost ? 'ghost' : isSafe ? 'safe' : 'closed'
 
     paintTile(tile, look, cellSize, props.interactive)
-    container.alpha = props.interactive || isGem || isMine ? 1 : IDLE_ALPHA
+    container.alpha = props.interactive || isGem || isMine || overlay ? 1 : IDLE_ALPHA
 
     if (isMine) {
       sprite.texture = tex.mine
@@ -330,13 +322,16 @@ function render() {
       } else {
         sprite.alpha = 1
       }
+    } else if (isGhost) {
+      sprite.texture = tex.mine
+      sprite.alpha = 0.92
+      sprite.scale.set(1)
+      sprite.width = cellSize * 0.64
+      sprite.height = cellSize * 0.64
     } else {
       sprite.alpha = 0
       container.scale.set(1)
     }
-
-    container.eventMode = clickable ? 'static' : 'none'
-    container.cursor = clickable ? 'pointer' : 'default'
   }
 
   // Sound only for a live, incremental reveal — skip the bulk reveal on reconnect.
@@ -344,6 +339,43 @@ function render() {
 
   prevRevealed = revealedSet
   prevMine = props.mineIndex
+}
+
+function tileLabel(index: number) {
+  const state = props.mineIndex === index
+    ? 'мина'
+    : revealed.value.has(index)
+      ? 'кристалл'
+      : hidden.value.has(index)
+        ? 'мина'
+        : hidden.value.size
+          ? 'безопасно'
+          : 'закрыта'
+  return `Ряд ${Math.floor(index / GRID) + 1}, столбец ${index % GRID + 1}: ${state}`
+}
+
+function canOpen(index: number) {
+  return (
+    props.interactive &&
+    !revealed.value.has(index) &&
+    props.mineIndex !== index &&
+    !hidden.value.has(index)
+  )
+}
+
+function moveFocus(event: KeyboardEvent, index: number) {
+  const row = Math.floor(index / GRID)
+  const col = index % GRID
+  const offsets: Record<string, number> = {
+    ArrowUp: row > 0 ? -GRID : 0,
+    ArrowDown: row < GRID - 1 ? GRID : 0,
+    ArrowLeft: col > 0 ? -1 : 0,
+    ArrowRight: col < GRID - 1 ? 1 : 0,
+  }
+  const offset = offsets[event.key]
+  if (offset == null) return
+  event.preventDefault()
+  boardControls.value?.querySelectorAll('button')[index + offset]?.focus()
 }
 
 function fit() {
@@ -382,7 +414,7 @@ onMounted(async () => {
 })
 
 watch(
-  () => [props.cells, props.mineIndex, props.interactive],
+  () => [props.cells, props.mineIndex, props.hiddenMines, props.interactive],
   () => render(),
   { deep: true },
 )
@@ -397,24 +429,63 @@ watch(
 onBeforeUnmount(() => {
   resize?.disconnect()
   app?.destroy(true, { children: true })
+  idleFinish.destroy()
+  liveFinish.destroy()
+  ghostFinish.destroy()
+  safeFinish.destroy()
   app = null
 })
 </script>
 
 <template>
-  <div ref="host" class="board" />
+  <div class="board" :style="{ '--board-padding': PAD + 'px', '--board-gap': GAP + 'px' }">
+    <div ref="host" class="canvas" aria-hidden="true" />
+    <div v-if="interactive" ref="boardControls" class="tiles" role="group" aria-label="Минное поле. Перемещайтесь между клетками клавишами со стрелками.">
+      <button
+        v-for="index in tiles"
+        :key="index"
+        type="button"
+        class="tile"
+        :tabindex="focusedTile === index ? 0 : -1"
+        :aria-label="tileLabel(index)"
+        :aria-disabled="!canOpen(index)"
+        @focus="focusedTile = index"
+        @keydown="moveFocus($event, index)"
+        @click="canOpen(index) && emit('open', index)"
+      />
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .board {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  position: relative;
+  position: absolute;
+  inset: 0;
   line-height: 0;
 }
 
 .board :deep(canvas) {
   display: block;
 }
+.canvas, .tiles { position: absolute; inset: 0; }
+.canvas { pointer-events: none; }
+.tiles {
+  inset: var(--board-padding);
+  display: grid;
+  grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr));
+  gap: var(--board-gap);
+}
+.tile {
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 20%;
+  background: transparent;
+  touch-action: manipulation;
+}
+.tile[aria-disabled="false"] { cursor: pointer; }
+.tile[aria-disabled="false"]:active { background: #e8ca9130; }
+@media (hover: hover) {
+  .tile[aria-disabled="false"]:hover { border-color: var(--mines-accent); background: #e8ca9120; }
+}
+.tile:focus-visible { outline: 2px solid var(--mines-accent); outline-offset: 1px; }
 </style>

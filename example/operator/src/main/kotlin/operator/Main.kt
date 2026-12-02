@@ -52,7 +52,7 @@ fun main() {
                 post("/balance") {
                     if (!call.verifySecret()) return@post
                     val req = call.receive<BalanceRequest>()
-                    call.respond(BalanceResponse(Wallets.balance(Wallets.playerOf(req.sessionToken))))
+                    call.respond(BalanceResponse(Wallets.balance(Wallets.playerOf(req.sessionToken), req.currency)))
                 }
 
                 post("/round/open") {
@@ -70,7 +70,7 @@ fun main() {
                 post("/debit") {
                     if (!call.verifySecret()) return@post
                     val req = call.receive<TxRequest>()
-                    if (Wallets.debit(Wallets.playerOf(req.sessionToken), req.amount)) {
+                    if (Wallets.debit(Wallets.playerOf(req.sessionToken), req.amount, req.transactionId, req.currency)) {
                         call.respond(HttpStatusCode.OK)
                     } else {
                         call.respond(HttpStatusCode.PaymentRequired, ErrorBody("insufficient funds"))
@@ -80,7 +80,7 @@ fun main() {
                 post("/credit") {
                     if (!call.verifySecret()) return@post
                     val req = call.receive<TxRequest>()
-                    Wallets.credit(Wallets.playerOf(req.sessionToken), req.amount)
+                    Wallets.credit(Wallets.playerOf(req.sessionToken), req.amount, req.transactionId, req.currency)
                     call.respond(HttpStatusCode.OK)
                 }
             }

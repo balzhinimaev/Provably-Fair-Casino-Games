@@ -12,7 +12,7 @@ export function formatPool(nano: number): string {
 /** nano -> TON with up to 2 decimals, trailing zeros trimmed (e.g. 0.5). */
 export function formatTon(nano: number): string {
   const ton = nano / NANO
-  return ton.toFixed(2).replace(/\.?0+$/, '')
+  return ton.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')
 }
 
 /** Whole-ish TON amount -> compact display ("10", "9 240", "19.5M"). System-ticket
@@ -20,10 +20,10 @@ export function formatTon(nano: number): string {
 export function formatTonAmount(ton: number): string {
   if (ton >= 1_000_000) {
     const m = ton / 1_000_000
-    return `${m >= 10 ? Math.round(m) : Math.round(m * 10) / 10}M`
+    return `${m >= 10 ? Math.round(m) : Math.round(m * 10) / 10} млн`
   }
   if (ton >= 1000) return formatCount(ton)
-  return ton.toFixed(2).replace(/\.?0+$/, '')
+  return ton.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')
 }
 
 /** Integer count with thin group spaces (1947792 -> "1 947 792"). */
@@ -41,11 +41,11 @@ export function pad2(n: number): string {
 /** winChance (0..1) -> percent string. Tiny odds round to two decimals so they
  *  never collapse to a flat "0%" once a player holds tickets. */
 export function formatChance(chance: number): string {
-  if (chance <= 0) return '0%'
+  if (chance <= 0) return '0 %'
   const pct = chance * 100
   if (pct >= 1) return `${Math.round(pct)}%`
   if (pct >= 0.01) return `${pct.toFixed(2)}%`
-  return '<0.01%'
+  return '<0,01 %'
 }
 
 /** winChance (0..1) -> real-lotto odds ("1 in 15 134", compacting huge
@@ -54,10 +54,10 @@ export function formatChance(chance: number): string {
 export function formatOdds(chance: number): string {
   if (chance <= 0) return '—'
   const d = Math.round(1 / chance)
-  if (d >= 1_000_000) return `1 in ${(d / 1_000_000).toFixed(2)}M`
-  if (d >= 100_000) return `1 in ${Math.round(d / 1000)}K`
-  if (d >= 10_000) return `1 in ${(d / 1000).toFixed(1)}K`
-  return `1 in ${formatCount(d)}`
+  if (d >= 1_000_000) return `1 из ${(d / 1_000_000).toFixed(2)} млн`
+  if (d >= 100_000) return `1 из ${Math.round(d / 1000)} тыс.`
+  if (d >= 10_000) return `1 из ${(d / 1000).toFixed(1)} тыс.`
+  return `1 из ${formatCount(d)}`
 }
 
 /** ms-until-draw -> "Dd HH:MM:SS" / "HH:MM:SS". */
@@ -70,7 +70,7 @@ export function formatCountdown(endsAt: number, now: number): string {
   const m = Math.floor(s / 60)
   s -= m * 60
   const p = (n: number) => n.toString().padStart(2, '0')
-  return (d > 0 ? `${d}d ` : '') + `${p(h)}:${p(m)}:${p(s)}`
+  return (d > 0 ? `${d} д. ` : '') + `${p(h)}:${p(m)}:${p(s)}`
 }
 
 /** ms-until-draw -> the timer-bar face "DD:HH:MM:SS" (always four fields). */
@@ -89,5 +89,5 @@ export function formatTimer(endsAt: number, now: number): string {
 /** nano -> the plaque figure "1 000 058.80" (grouped, always two decimals). */
 export function formatPoolDec(nano: number): string {
   const [int, frac] = (nano / NANO).toFixed(2).split('.')
-  return int!.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + '.' + frac
+  return int!.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + frac
 }

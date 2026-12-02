@@ -4,6 +4,8 @@ import exception.RoundNotFoundException
 import game.mines.model.MinesGame
 import game.mines.model.MinesState
 import game.mines.network.Connection
+import game.mines.service.MinesAdmin
+import game.mines.service.MinesFieldNotifier
 import game.mines.service.MinesRng
 import kotlinx.serialization.Serializable
 import service.ProvablyFair
@@ -16,14 +18,15 @@ data class MinesOpen(val index: Int)
 
 class MinesOpenHandler(
     private val roundService: RoundService,
-    private val provablyFair: ProvablyFair
+    private val provablyFair: ProvablyFair,
+    private val fieldNotifier: MinesFieldNotifier
 ) {
     suspend fun handle(connection: Connection, command: MinesOpen) {
         val player = connection.requirePlayer()
         val currency = connection.requireCurrency()
         val sessionToken = connection.requireToken()
 
-        val state = runTransactionCatching {
+        val (state, notice) = runTransactionCatching {
             require(command.index in 0 until MinesRng.TOTAL_CELLS) { "index out of range" }
 
             val round = roundService.findActiveRound(player, MinesGame.GAME, currency)
@@ -38,13 +41,16 @@ class MinesOpenHandler(
 
             if (MinesRng.isMine(hash, game.mineCount, command.index)) {
                 roundService.close(player, sessionToken, MinesGame.GAME, round.currency).getOrThrow()
-                MinesState.fail(game, info)
+                MinesAdmin.overlay(MinesState.fail(game, info), game, player, provablyFair) to
+                    MinesAdmin.fieldNotice(player, game, currency, provablyFair, "boom", hit = command.index)
             } else {
                 game.addOpened(command.index)
-                MinesState.active(game, info)
+                MinesAdmin.overlay(MinesState.active(game, info), game, player, provablyFair) to
+                    MinesAdmin.fieldNotice(player, game, currency, provablyFair, "gem")
             }
         }.getOrThrow()
 
         connection.send(state)
+        fieldNotifier.send(notice)
     }
 }

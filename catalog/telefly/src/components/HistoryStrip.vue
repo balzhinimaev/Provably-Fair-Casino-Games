@@ -21,7 +21,7 @@ function tone(m: number): string {
 </script>
 
 <template>
-  <div class="strip" aria-label="Recent crash multipliers">
+  <div class="strip" aria-label="Множители последних раундов">
     <span v-for="(m, i) in pills" :key="i" class="pill tnum" :class="tone(m)">×{{ m.toFixed(2) }}</span>
   </div>
 </template>

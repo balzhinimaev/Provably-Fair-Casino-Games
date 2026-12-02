@@ -2,7 +2,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { config } from '../config'
 import { loadClientSeed, saveClientSeed } from '../fairness'
 import { MinesClient } from '../net/MinesClient'
-import type { MinesState } from '../net/protocol'
+import type { HistoryRound, MinesState } from '../net/protocol'
 
 /**
  * Reactive wrapper around [MinesClient]. Connects on mount and authenticates with
@@ -20,6 +20,7 @@ export function useMines() {
   const fatalError = ref<string | null>(null)
   const currency = ref(config.currency)
   const clientSeed = ref(loadClientSeed())
+  const history = shallowRef<HistoryRound[]>()
 
   let authed = false
   let client: MinesClient
@@ -27,6 +28,7 @@ export function useMines() {
   function build(code: string): void {
     client = new MinesClient(config.wsUrl, config.sessionToken, code, config.operator, clientSeed.value)
     client.onStatus((c) => (connected.value = c))
+    client.onHistory((rounds) => (history.value = rounds))
     client.onState((s) => {
       authed = true
       state.value = s
@@ -72,6 +74,11 @@ export function useMines() {
     currency,
     clientSeed,
     setClientSeed,
+    history,
+    requestHistory: () => {
+      history.value = undefined
+      client.requestHistory()
+    },
     start: (amount: number, mineCount: number) => client.start(amount, mineCount),
     open: (index: number) => client.open(index),
     cashout: () => client.cashout(),

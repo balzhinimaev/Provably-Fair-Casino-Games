@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101817">
+  <title>Пенальти с Пепе · Fair Casino</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./game.css?v=live-1">
+  <script src="/demo/session.js"></script>
+  <script type="module" src="./game.js?v=live-2"></script>
+</head>
+<body>
+  <header class="site-bar">
+    <a id="lobby-link" class="lobby-link" href="/telegram/">‹ Лобби</a>
+    <span class="brand">Fair Casino</span>
+    <div class="balance"><span>Баланс</span><strong id="balance">—</strong> <span id="currency"></span></div>
+  </header>
+  <main>
+    <div class="heading">
+      <h1>Пенальти с Пепе</h1>
+      <p>Бейте в угол. Каждый гол повышает множитель.</p>
+    </div>
+    <div class="layout">
+      <section class="match" aria-label="Игровое поле">
+        <div class="score">
+          <div><span>Голы подряд</span><strong id="streak">0</strong></div>
+          <div><span>Множитель</span><strong id="multiplier">×1,00</strong></div>
+          <div><span>Следующий гол</span><strong id="next">—</strong></div>
+        </div>
+        <div id="pitch" class="pitch" aria-hidden="true">
+          <div class="field"></div>
+          <div class="goal"></div>
+          <div class="target target-left">‹</div>
+          <div class="target target-right">›</div>
+          <img class="keeper" src="./keeper.webp" alt="" width="768" height="702" fetchpriority="high">
+          <div class="dive-rig"><div class="dive-art">
+            <img src="./keeper-dive.webp" alt="" width="920" height="460" fetchpriority="high">
+            <div class="ball held-ball"></div>
+          </div></div>
+          <div class="impact"></div>
+          <div class="spot"></div>
+          <div class="ball shot-ball"></div>
+        </div>
+        <p id="feedback" class="feedback" role="status">Подключаемся к игре…</p>
+      </section>
+      <section class="controls" aria-label="Управление">
+        <fieldset id="stakes">
+          <legend>Ставка <span id="stake-currency"></span></legend>
+          <div class="stake-options">
+            <button type="button" data-stake aria-pressed="false" disabled>—</button>
+            <button type="button" data-stake aria-pressed="false" disabled>—</button>
+            <button type="button" data-stake aria-pressed="false" disabled>—</button>
+          </div>
+        </fieldset>
+        <div class="directions" role="group" aria-label="Направление удара">
+          <button type="button" data-side="left" disabled><span aria-hidden="true">←</span> Влево</button>
+          <button type="button" data-side="right" disabled>Вправо <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="take-row">
+          <div><span>Можно забрать</span><strong id="payout">—</strong></div>
+          <button id="collect" type="button" disabled>Забрать</button>
+        </div>
+        <a id="deposit" class="reset" href="/telegram/#deposit" hidden>Пополнить баланс</a>
+        <button id="retry" class="reset" type="button" hidden>Переподключиться</button>
+        <details>
+          <summary>Как играть</summary>
+          <p>Выберите ставку и направление. Вратарь с равной вероятностью прыгает влево или вправо. Если он прыгнул в выбранный вами угол, серия закончится и ставка сгорит.</p>
+          <p>После гола можно забрать выигрыш или продолжить. После восьмого гола выигрыш зачисляется автоматически.</p>
+        </details>
+        <details id="proof" hidden>
+          <summary>Проверка честности</summary>
+          <dl>
+            <dt>Раунд</dt><dd id="proof-reference"></dd>
+            <dt>Хеш секрета сервера</dt><dd id="proof-commitment"></dd>
+            <dt>Клиентское число</dt><dd id="proof-clientSeed"></dd>
+            <dt>Хеш блока TON</dt><dd id="proof-tonSeed"></dd>
+            <dt>Секрет сервера</dt><dd id="proof-serverSeed"></dd>
+          </dl>
+          <button type="button" class="reset" id="verify" disabled>Проверить удары</button>
+          <p id="proof-result" role="status"></p>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

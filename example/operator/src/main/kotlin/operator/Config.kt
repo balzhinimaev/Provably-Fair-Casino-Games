@@ -13,8 +13,14 @@ object Config {
     /** Base URL of the game engine. */
     val engineUrl: String = env("ENGINE_URL", "http://localhost:8080")
 
-    /** Balance handed to a player on first contact (minor units). */
+    /** Balance handed to a player on first contact (minor units). Ignored when custody is set. */
     val startingBalance: Long = env("OPERATOR_START_BALANCE", "1000000").toLong()
+
+    /**
+     * Optional mainnet custody ledger (`example/custody-mainnet`). When set, playable balances
+     * are stored there and Telegram deposit/withdraw flows use the same ledger.
+     */
+    val custodyUrl: String? = System.getenv("CUSTODY_URL")?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun env(key: String, default: String): String = System.getenv(key) ?: default
 }

@@ -100,31 +100,30 @@ async function copy(text?: string | null) {
       <header class="head">
         <div class="title">
           <PhShieldCheck :size="20" weight="fill" />
-          Provably Fair
+          Проверка честности
         </div>
-        <button class="x press" type="button" aria-label="Close" @click="emit('close')">
+        <button class="x press" type="button" aria-label="Закрыть" @click="emit('close')">
           <PhX :size="16" weight="bold" />
         </button>
       </header>
 
       <div class="body">
         <p class="lead">
-          Every ball's path is fixed <strong>before</strong> it falls, and you can prove it. The
-          bounces come from a hash of three seeds - none of which any single party controls.
+          Траектория шарика определяется <strong>до броска</strong>. Его путь вычисляется из трёх независимых значений.
         </p>
 
         <ol class="how">
-          <li><b>Server seed</b> - secret, ours. Its <b>SHA-256 hash</b> arrives with the result and seals the seed.</li>
-          <li><b>Client seed</b> - yours. Change it any time below; the next drop uses it.</li>
-          <li><b>TON seed</b> - a public TON block hash neither of us can predict.</li>
-          <li>Each hex digit of the hash drives one row: even = left, odd = right.</li>
+          <li><b>Секрет сервера.</b> Его хеш SHA-256 публикуется вместе с результатом броска.</li>
+          <li><b>Клиентское число.</b> Вы можете изменить его для следующего броска.</li>
+          <li><b>Хеш блока TON.</b> Публичное значение, которое нельзя заранее выбрать.</li>
+          <li>Каждая шестнадцатеричная цифра хеша задаёт ход на одном ряду: чётная — влево, нечётная — вправо.</li>
         </ol>
 
         <div class="formula">hash = HMAC_SHA256(serverSeed, "clientSeed : tonSeed : nonce")</div>
 
         <!-- Client seed editor -->
         <section class="block">
-          <div class="block__label">Your client seed</div>
+          <div class="block__label">Ваше клиентское число</div>
           <div class="seedrow">
             <input
               v-model="seedInput"
@@ -134,7 +133,7 @@ async function copy(text?: string | null) {
               :disabled="locked"
               maxlength="64"
             />
-            <button class="ghost press" type="button" aria-label="New client seed" :disabled="locked" @click="regenerate">
+            <button class="ghost press" type="button" aria-label="Создать новое клиентское число" :disabled="locked" @click="regenerate">
               <PhArrowsClockwise :size="18" weight="bold" />
             </button>
           </div>
@@ -144,32 +143,32 @@ async function copy(text?: string | null) {
             :disabled="locked || !seedDirty || !seedValid"
             @click="applySeed"
           >
-            {{ locked ? 'Wait for the balls to land' : 'Apply &amp; reconnect' }}
+            {{ locked ? 'Дождитесь падения шариков' : 'Применить и переподключиться' }}
           </button>
         </section>
 
         <!-- Last drop -->
         <section class="block">
-          <div class="block__label">Last drop</div>
+          <div class="block__label">Последний бросок</div>
           <dl class="kv">
             <div class="row" @click="copy(fairness?.serverSeedHash)">
-              <dt>Server seed (hash)</dt>
+              <dt>Хеш секрета сервера</dt>
               <dd>{{ short(fairness?.serverSeedHash) || '-' }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.serverSeed)">
-              <dt>Server seed</dt>
+              <dt>Секрет сервера</dt>
               <dd>{{ short(fairness?.serverSeed) }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.clientSeed)">
-              <dt>Client seed</dt>
+              <dt>Клиентское число</dt>
               <dd>{{ short(fairness?.clientSeed) }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.tonSeed)">
-              <dt>TON seed</dt>
+              <dt>Хеш блока TON</dt>
               <dd>{{ short(fairness?.tonSeed) }}</dd>
             </div>
             <div class="row">
-              <dt>Nonce (round)</dt>
+              <dt>Номер раунда (nonce)</dt>
               <dd>{{ fairness?.nonce ?? '-' }}</dd>
             </div>
           </dl>
@@ -177,29 +176,28 @@ async function copy(text?: string | null) {
 
         <!-- Verifier -->
         <section class="block">
-          <div class="block__label">Verify</div>
+          <div class="block__label">Проверить</div>
           <button class="verify press" type="button" :disabled="!canVerify || verifying" @click="verify">
-            {{ verifying ? 'Verifying…' : canVerify ? 'Recompute last drop' : 'Drop a ball to verify' }}
+            {{ verifying ? 'Проверяем…' : canVerify ? 'Проверить последний бросок' : 'Запустите шарик для проверки' }}
           </button>
 
           <div v-if="result" class="result">
             <div class="badge" :class="{ ok: result.commitmentOk, bad: !result.commitmentOk }">
-              {{ result.commitmentOk ? '✓ Commitment matches' : '✗ Commitment mismatch' }}
+              {{ result.commitmentOk ? '✓ Хеш совпадает' : '✗ Хеш не совпадает' }}
             </div>
             <div class="pathline">
               <span v-for="(b, i) in result.path" :key="i" class="bit" :class="{ r: b === 1 }">
-                {{ b === 1 ? 'R' : 'L' }}
+                {{ b === 1 ? 'П' : 'Л' }}
               </span>
             </div>
             <div class="outcome">
-              Slot <b>{{ result.slot }}</b> → <b>×{{ result.multiplier }}</b>
+              Ячейка <b>{{ result.slot }}</b> → <b>×{{ result.multiplier }}</b>
             </div>
           </div>
         </section>
 
         <p class="foot">
-          The math is open source. Paste the server seed, client seed and nonce into any
-          independent HMAC-SHA256 calculator to confirm the hash yourself.
+          Формула открыта. Для независимой проверки подставьте указанные значения в калькулятор HMAC-SHA256.
         </p>
       </div>
     </div>

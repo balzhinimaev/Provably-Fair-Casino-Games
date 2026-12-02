@@ -1,3 +1,5 @@
+import { russianError } from '../russianError'
+import { russianError } from '../russianError'
 import { config } from '../config'
 import type { ApiError, LotteryState } from '../types'
 
@@ -22,11 +24,11 @@ async function post<T>(path: string, body: Record<string, unknown>): Promise<T> 
       body: JSON.stringify(body),
     })
   } catch {
-    throw new LotteryRequestError('Network error, check your connection', 0)
+    throw new LotteryRequestError('Ошибка сети. Проверьте подключение.', 0)
   }
   if (!res.ok) {
     const err = (await res.json().catch(() => null)) as ApiError | null
-    throw new LotteryRequestError(err?.error ?? `Request failed (${res.status})`, res.status)
+    throw new LotteryRequestError(russianError(err?.error ?? `Ошибка запроса (${res.status})`), res.status)
   }
   return (await res.json()) as T
 }

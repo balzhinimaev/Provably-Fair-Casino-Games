@@ -96,7 +96,7 @@ function toggle(n: number): void {
     // The 6th number completes a playable ticket — worth its own fanfare.
     if (picks.value.length === minPicks.value) playComplete()
   } else {
-    flash(`You can pick at most ${maxPicks.value} numbers`)
+    flash(`Можно выбрать не больше ${maxPicks.value} чисел`)
     playDeny()
   }
 }
@@ -150,17 +150,17 @@ const drawing = computed(() => !!state.value && !state.value.bettingOpen && !sta
 const timer = computed(() => {
   const s = state.value
   if (!s) return ''
-  if (s.finished) return 'DRAW COMPLETE'
-  if (!s.bettingOpen || s.endsAt <= now.value) return 'DRAWING'
+  if (s.finished) return 'ТИРАЖ ЗАВЕРШЁН'
+  if (!s.bettingOpen || s.endsAt <= now.value) return 'РОЗЫГРЫШ'
   return formatTimer(s.endsAt, now.value)
 })
 
 const status = computed(() => {
   const s = state.value
   if (!s) return ''
-  if (s.finished) return 'Draw complete'
-  if (!s.bettingOpen) return 'Numbers are being drawn'
-  return 'Your ticket is in the draw'
+  if (s.finished) return 'Тираж завершён'
+  if (!s.bettingOpen) return 'Идёт розыгрыш'
+  return 'Ваш билет участвует в тираже'
 })
 
 function retry(): void {
@@ -179,13 +179,13 @@ function retry(): void {
     <div v-else-if="fatal || !state" class="center state">
       <div class="state__ic"><PhWarningCircle :size="30" weight="fill" /></div>
       <div class="state__tx">
-        <h1 class="state__t">Draw is out of reach</h1>
-        <p class="state__s">{{ fatal ?? 'The lottery did not answer.' }}</p>
-        <p class="state__s dim">Your tickets are safe. They live on the draw, not on this screen.</p>
+        <h1 class="state__t">Тираж недоступен</h1>
+        <p class="state__s">{{ fatal ?? 'Лотерея не ответила.' }}</p>
+        <p class="state__s dim">Купленные билеты сохраняются в тираже.</p>
       </div>
       <button class="retry press" type="button" @click="retry">
         <PhArrowClockwise :size="18" weight="bold" />
-        Try again
+        Повторить
       </button>
     </div>
 
@@ -213,12 +213,12 @@ function retry(): void {
         <!-- Node RVcAw: the two gold stat plaques for OUR system ticket. -->
         <div class="stats">
           <div class="stat">
-            <span class="stat__lbl">COMBINATIONS COVERED</span>
+            <span class="stat__lbl">КОМБИНАЦИИ В БИЛЕТЕ</span>
             <span :key="combosText" class="stat__val stat__val--pop gold-grad-text tnum">{{ combosText }}</span>
             <span class="stat__bar"><span class="stat__fill" :style="{ width: `${statPct}%` }" /></span>
           </div>
           <div class="stat">
-            <span class="stat__lbl">WIN CHANCE</span>
+            <span class="stat__lbl">ШАНС ВЫИГРЫША</span>
             <span :key="chanceText" class="stat__val stat__val--pop gold-grad-text tnum">{{ chanceText }}</span>
             <span class="stat__bar"><span class="stat__fill" :style="{ width: `${statPct}%` }" /></span>
           </div>
@@ -230,7 +230,7 @@ function retry(): void {
         <template v-if="mode === 'pick'">
           <button class="clear press" type="button" :disabled="!picks.length || buying" @click="clear">
             <PhEraser :size="19" weight="bold" />
-            CLEAR
+            СБРОСИТЬ
           </button>
 
           <button
@@ -238,15 +238,15 @@ function retry(): void {
             :class="{ 'buypill--lure': ready && !buying }"
             type="button"
             :disabled="!ready || buying"
-            :aria-label="ready ? `Buy ticket for ${priceText} Gram` : `Pick at least ${minPicks} numbers`"
+            :aria-label="ready ? `Купить билет за ${priceText} TON` : `Выберите минимум ${minPicks} чисел`"
             @click="onBuy"
           >
             <span v-if="buying" class="mini-loader" />
             <template v-else>
-              <span>BUY TICKET</span>
+              <span>КУПИТЬ БИЛЕТ</span>
               <template v-if="ready">
                 <span class="buypill__dot" aria-hidden="true" />
-                <span class="tnum">{{ priceText }} Gram</span>
+                <span class="tnum">{{ priceText }} TON</span>
               </template>
               <template v-else>
                 <span class="buypill__dot" aria-hidden="true" />

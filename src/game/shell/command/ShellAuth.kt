@@ -12,9 +12,8 @@ import util.Currency
 import util.runTransactionCatching
 
 /**
- * auth — resolve player from (token, operator), store player + currency (always
- * TON) + the player's provably-fair [clientSeed], register, return state. Any
- * client-sent `currency` is ignored; the engine plays in TON only.
+ * auth — resolve player from (token, operator), store player + currency
+ * (TON or XTR) + the player's provably-fair [clientSeed], register, return state.
  */
 @Serializable
 data class ShellAuth(
@@ -32,7 +31,7 @@ class ShellAuthHandler(
 ) {
     suspend fun handle(connection: Connection, command: ShellAuth) {
         val player = playerService.findByToken(command.token, command.operator).getOrThrow()
-        val currency = Currency.TON
+        val currency = Currency.ofClient(command.currency)
         val clientSeed = provablyFair.sanitizeClientSeed(command.clientSeed)
         registry.register(player.id.value, connection)
         connection.authenticate(player, currency, command.token, clientSeed)

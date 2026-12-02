@@ -1,6 +1,7 @@
 package service
 
 import adapter.BrandAdapter
+import exception.OperatorRejectedException
 import exception.RoundNotFoundException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.Clock
@@ -10,6 +11,7 @@ import model.RoundTable
 import model.Transaction
 import model.TransactionTable
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
 import org.slf4j.LoggerFactory
 import util.Amount
@@ -28,6 +30,46 @@ import util.runTransactionCatching
  * instead of paying twice. Methods take the Player entity the caller already holds.
  */
 class RoundService(private val brandAdapter: BrandAdapter) {
+    /** Replay an ambiguous debit with the original transaction ID until the operator confirms or declines it. */
+    suspend fun debitOnce(roundId: Long, player: Player, sessionToken: String, amount: Amount): Result<Transaction> =
+        runCatching {
+            val txId = runTransactionCatching {
+                lockRound(roundId)
+                val round = Round[roundId]
+                val transaction = Transaction.find {
+                    (TransactionTable.round eq round.id) and (TransactionTable.type eq Transaction.Type.DEBIT)
+                }.singleOrNull() ?: Transaction.new {
+                    this.type = Transaction.Type.DEBIT
+                    this.status = Transaction.Status.PENDING
+                    this.round = round
+                    this.amount = amount
+                }
+                check(transaction.amount == amount)
+                transaction.id.value
+            }.getOrThrow()
+            runTransactionCatching {
+                lockRound(roundId)
+                val transaction = Transaction[txId]
+                when (transaction.status) {
+                    Transaction.Status.CONFIRMED -> Result.success(transaction)
+                    Transaction.Status.ABORTED -> Result.failure(OperatorRejectedException("Insufficient funds", 402))
+                    Transaction.Status.PENDING -> try {
+                        brandAdapter.debit(player, sessionToken, transaction.round, amount, txId)
+                        transaction.status = Transaction.Status.CONFIRMED
+                        Result.success(transaction)
+                    } catch (e: OperatorRejectedException) {
+                        if (e.status != 402) throw e
+                        transaction.status = Transaction.Status.ABORTED
+                        Result.failure(e)
+                    }
+                }
+            }.getOrThrow().getOrThrow()
+        }
+
+    private fun lockRound(roundId: Long) {
+        RoundTable.select(RoundTable.id).where { RoundTable.id eq roundId }.forUpdate().singleOrNull()
+            ?: throw RoundNotFoundException()
+    }
 
     /** Idempotent: returns the active round if one exists, else opens (and registers) a new one. */
     suspend fun open(player: Player, sessionToken: String, game: Identity, currency: Currency): Result<Round> =
@@ -162,6 +204,7 @@ class RoundService(private val brandAdapter: BrandAdapter) {
     ): Result<Transaction> =
         runCatching {
             val claim = newSuspendedTransaction(Dispatchers.IO) {
+                if (reusePending) lockRound(roundId)
                 val round = Round.findById(roundId) ?: throw RoundNotFoundException()
                 val previous = if (reusePending) {
                     Transaction.find {

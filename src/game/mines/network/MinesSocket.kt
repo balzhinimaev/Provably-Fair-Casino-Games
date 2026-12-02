@@ -4,10 +4,12 @@ import game.mines.command.MinesAuth
 import game.mines.command.MinesAuthHandler
 import game.mines.command.MinesCashout
 import game.mines.command.MinesCashoutHandler
+import game.mines.command.MinesHistory
 import game.mines.command.MinesOpen
 import game.mines.command.MinesOpenHandler
 import game.mines.command.MinesStart
 import game.mines.command.MinesStartHandler
+import game.mines.command.sendMinesHistory
 import io.ktor.server.application.Application
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.webSocket
@@ -34,6 +36,7 @@ fun Application.minesSocket() {
         register<MinesStart>("start") { connection, command -> startHandler.handle(connection, command) }
         register<MinesOpen>("open") { connection, command -> openHandler.handle(connection, command) }
         register<MinesCashout>("cashout") { connection, command -> cashoutHandler.handle(connection, command) }
+        register<MinesHistory>("history") { connection, _ -> sendMinesHistory(connection) }
     }
 
     routing {

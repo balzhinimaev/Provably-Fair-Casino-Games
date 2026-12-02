@@ -5,10 +5,10 @@ import { PhAirplaneTakeoff, PhAirplaneTilt, PhCoins, PhTarget } from '@phosphor-
 const emit = defineEmits<{ dismiss: [] }>()
 
 const STEPS: { icon: Component; title: string; body: string }[] = [
-  { icon: PhTarget, title: 'Place your bet', body: 'During the 10s window, set an amount and tap Bet.' },
-  { icon: PhAirplaneTakeoff, title: 'Watch it climb', body: 'The plane takes off and the multiplier keeps rising.' },
-  { icon: PhCoins, title: 'Cash out in time', body: 'Tap Cash Out before the plane flies away to bank bet x multiplier.' },
-  { icon: PhAirplaneTilt, title: 'Mind the crash', body: 'If it flies away before you cash out, the bet is lost.' },
+  { icon: PhTarget, title: 'Сделайте ставку', body: 'В течение 10 секунд выберите сумму и нажмите «Поставить».' },
+  { icon: PhAirplaneTakeoff, title: 'Следите за множителем', body: 'Самолёт взлетает, и множитель растёт.' },
+  { icon: PhCoins, title: 'Заберите выигрыш вовремя', body: 'Нажмите «Забрать» до конца полёта. Выплата равна ставке, умноженной на текущий множитель.' },
+  { icon: PhAirplaneTilt, title: 'Успейте до конца полёта', body: 'Если самолёт улетит раньше, ставка проиграет.' },
 ]
 
 const step = ref(0)
@@ -24,7 +24,7 @@ function next() {
 <template>
   <div class="tut">
     <div class="card">
-      <button class="skip press" type="button" @click="emit('dismiss')">Skip</button>
+      <button class="skip press" type="button" @click="emit('dismiss')">Пропустить</button>
 
       <Transition name="step" mode="out-in">
         <div :key="step" class="body">
@@ -39,7 +39,7 @@ function next() {
       </div>
 
       <button class="next press" type="button" @click="next">
-        {{ isLast ? 'Got it' : 'Next' }}
+        {{ isLast ? 'Понятно' : 'Далее' }}
       </button>
     </div>
   </div>

@@ -93,22 +93,21 @@ async function copy(text?: string | null) {
             />
             <path d="m8.5 12 2.4 2.4L15.5 9.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          Provably Fair
+          Проверка честности
         </div>
-        <button class="x" type="button" aria-label="Close" @click="emit('close')">✕</button>
+        <button class="x" type="button" aria-label="Закрыть" @click="emit('close')">✕</button>
       </header>
 
       <div class="body">
         <p class="lead">
-          Every board is fixed <strong>before</strong> you reveal a single tile, and you can prove it.
-          The mine layout comes from a hash of three seeds - none of which any single party controls.
+          Расположение мин определяется <strong>до начала раунда</strong>. Оно зависит от секрета сервера, вашего клиентского числа и хеша блока TON.
         </p>
 
         <ol class="how">
-          <li><b>Server seed</b> - secret, ours. You get its <b>SHA-256 hash</b> up front (the sealed envelope).</li>
-          <li><b>Client seed</b> - yours. Change it any time below; the next round uses it.</li>
-          <li><b>TON seed</b> - a public TON block hash neither of us can predict.</li>
-          <li>At round end we reveal the server seed. Recompute the hash and the board must match.</li>
+          <li><b>Секрет сервера.</b> Перед раундом сервер публикует его хеш SHA-256.</li>
+          <li><b>Клиентское число.</b> Вы можете изменить его для следующего раунда.</li>
+          <li><b>Хеш блока TON.</b> Публичное значение, которое нельзя заранее выбрать.</li>
+          <li>Когда раунд завершится, сервер раскроет секрет. По нему можно воспроизвести расположение мин.</li>
         </ol>
 
         <div class="formula">
@@ -117,7 +116,7 @@ async function copy(text?: string | null) {
 
         <!-- Client seed editor -->
         <section class="block">
-          <div class="block__label">Your client seed</div>
+          <div class="block__label">Ваше клиентское число</div>
           <div class="seedrow">
             <input
               v-model="seedInput"
@@ -135,34 +134,34 @@ async function copy(text?: string | null) {
             :disabled="locked || !seedDirty || !seedValid"
             @click="applySeed"
           >
-            {{ locked ? 'Locked during a round' : 'Apply &amp; reconnect' }}
+            {{ locked ? 'Недоступно во время раунда' : 'Применить и переподключиться' }}
           </button>
         </section>
 
         <!-- Current round -->
         <section class="block">
-          <div class="block__label">This round</div>
+          <div class="block__label">Текущий раунд</div>
           <dl class="kv">
             <div class="row" @click="copy(fairness?.serverSeedHash)">
-              <dt>Server seed (hash)</dt>
+              <dt>Хеш секрета сервера</dt>
               <dd>{{ short(fairness?.serverSeedHash) || '-' }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.clientSeed)">
-              <dt>Client seed</dt>
+              <dt>Клиентское число</dt>
               <dd>{{ short(fairness?.clientSeed) }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.tonSeed)">
-              <dt>TON seed</dt>
+              <dt>Хеш блока TON</dt>
               <dd>{{ short(fairness?.tonSeed) }}</dd>
             </div>
             <div class="row">
-              <dt>Nonce (round)</dt>
+              <dt>Номер раунда (nonce)</dt>
               <dd>{{ fairness?.nonce ?? '-' }}</dd>
             </div>
             <div class="row" @click="copy(fairness?.serverSeed)">
-              <dt>Server seed</dt>
+              <dt>Секрет сервера</dt>
               <dd :class="{ sealed: !fairness?.serverSeed }">
-                {{ fairness?.serverSeed ? short(fairness.serverSeed) : '🔒 revealed at round end' }}
+                {{ fairness?.serverSeed ? short(fairness.serverSeed) : '🔒 будет раскрыт после раунда' }}
               </dd>
             </div>
           </dl>
@@ -170,17 +169,17 @@ async function copy(text?: string | null) {
 
         <!-- Verifier -->
         <section class="block">
-          <div class="block__label">Verify</div>
+          <div class="block__label">Проверить</div>
           <button class="verify" type="button" :disabled="!canVerify || verifying" @click="verify">
-            {{ verifying ? 'Verifying…' : canVerify ? 'Recompute this round' : 'Play a round to verify' }}
+            {{ verifying ? 'Проверяем…' : canVerify ? 'Проверить этот раунд' : 'Сыграйте раунд для проверки' }}
           </button>
 
           <div v-if="result" class="result">
             <div class="badge" :class="{ ok: result.commitmentOk, bad: result.commitmentOk === false }">
-              {{ result.commitmentOk ? '✓ Commitment matches' : '✗ Commitment mismatch' }}
+              {{ result.commitmentOk ? '✓ Хеш совпадает' : '✗ Хеш не совпадает' }}
             </div>
             <div class="mines">
-              <div class="mines__label">Mines were at cells</div>
+              <div class="mines__label">Мины были в клетках</div>
               <div class="mines__list">
                 <span v-for="m in result.mines" :key="m" class="cell">{{ m }}</span>
               </div>
@@ -189,8 +188,7 @@ async function copy(text?: string | null) {
         </section>
 
         <p class="foot">
-          The math is open source. Paste the server seed, client seed and nonce into any
-          independent HMAC-SHA256 calculator to confirm the hash yourself.
+          Формула открыта. Для независимой проверки подставьте указанные значения в калькулятор HMAC-SHA256.
         </p>
       </div>
     </div>

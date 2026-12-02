@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { multiplierAt } from '../multiplier'
 
 const props = defineProps<{ value: number }>()
 const emit = defineEmits<{ select: [n: number]; close: [] }>()
 
 const local = ref(props.value)
+const presets = [3, 5, 10, 15, 20]
+const dialog = ref<HTMLDialogElement | null>(null)
+onMounted(() => dialog.value?.showModal())
+
+function confirm() {
+  dialog.value?.close()
+  emit('select', local.value)
+}
 
 // The whole point of this sheet is the trade-off, so show it as the slider
 // moves: more mines means a bigger step per pick and a worse chance of getting
@@ -15,56 +23,72 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
 </script>
 
 <template>
-  <div class="root" @click.self="emit('close')">
+  <dialog ref="dialog" class="root" aria-labelledby="mines-sheet-title" @click.self="dialog?.close()" @close="emit('close')">
     <div class="sheet">
-      <div class="grip" />
-
       <div class="head">
-        <span class="title">Mines</span>
+        <span id="mines-sheet-title" class="title">Количество мин</span>
         <span class="val tnum">{{ local }}</span>
       </div>
 
       <div class="stats">
         <div class="stat">
-          <span class="stat__l">per safe pick</span>
+          <span class="stat__l">Первый кристалл</span>
           <span class="stat__v tnum">×{{ perPick.toFixed(2) }}</span>
         </div>
         <div class="stat">
-          <span class="stat__l">first pick is safe</span>
+          <span class="stat__l">Шанс найти кристалл</span>
           <span class="stat__v tnum">{{ safeChance.toFixed(0) }}%</span>
         </div>
       </div>
 
+      <div class="mine-presets" role="group" aria-label="Быстрый выбор числа мин">
+        <button
+          v-for="count in presets"
+          :key="count"
+          class="mine-preset press"
+          type="button"
+          :aria-pressed="local === count"
+          @click="local = count"
+        >{{ count }}</button>
+      </div>
       <input
         class="slider"
         type="range"
-        min="1"
+        min="3"
         max="24"
         step="1"
-        aria-label="Number of mines"
+        aria-label="Количество мин"
+        autofocus
         :value="local"
         @input="local = Number(($event.target as HTMLInputElement).value)"
       />
       <div class="scale">
-        <span>1</span>
+        <span>3</span>
         <span>24</span>
       </div>
 
-      <button class="apply press" type="button" @click="emit('select', local)">Confirm</button>
+      <div class="sheet-actions">
+        <button class="cancel press" type="button" @click="dialog?.close()">Отмена</button>
+        <button class="apply press" type="button" @click="confirm">Подтвердить</button>
+      </div>
     </div>
-  </div>
+  </dialog>
 </template>
 
 <style scoped>
 .root {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  background: rgba(11, 16, 23, 0.66);
-  animation: veil 0.22s var(--e-out) both;
+  width: min(100%, 30rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sheet);
+  background: var(--mines-panel);
+  color: var(--c-text);
+  animation: rise var(--d-sheet) var(--e-sheet) both;
+}
+.root::backdrop { background: #0b0714b8; animation: veil 0.22s var(--e-out) both; }
+
+@media (max-width: 749px) {
+  .root { inset: auto 0 0; margin: auto auto 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
 }
 
 @keyframes veil {
@@ -81,13 +105,9 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
   flex-direction: column;
   gap: 14px;
   padding: 10px var(--pad-x) calc(var(--safe-bottom) + 18px);
-  background: var(--c-surface);
-  border-top: 1px solid var(--c-line-2);
-  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--mines-panel);
+  border-top: 1px solid var(--mines-line);
   box-shadow: var(--sh-2);
-  /* Slides from the edge it is anchored to, so dismissing reads as putting it
-     back rather than blinking it away. */
-  animation: rise var(--d-sheet) var(--e-sheet) both;
 }
 
 @keyframes rise {
@@ -97,14 +117,6 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
   to {
     transform: translateY(0);
   }
-}
-
-.grip {
-  align-self: center;
-  width: 38px;
-  height: 4px;
-  border-radius: var(--r-chip);
-  background: var(--c-line-2);
 }
 
 .head {
@@ -138,16 +150,14 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
   gap: 5px;
   padding: 11px 13px;
   border-radius: var(--r-ctl);
-  background: var(--c-bg-2);
+  background: var(--mines-control);
   border: 1px solid var(--c-line);
 }
 
 .stat__l {
-  font-size: 10px;
+  font-size: .77rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--c-text-3);
+  color: var(--mines-muted);
 }
 
 .stat__v {
@@ -156,6 +166,21 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
   line-height: 1;
   color: var(--c-text);
 }
+
+.mine-presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mine-preset {
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--mines-line);
+  border-radius: 9px;
+  background: var(--mines-control);
+  color: var(--c-text);
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mine-preset:hover { background: var(--mines-hover); }
+.mine-preset[aria-pressed="true"] { background: var(--mines-accent); color: #190c2b; }
 
 .slider {
   width: 100%;
@@ -210,25 +235,24 @@ const safeChance = computed(() => ((25 - local.value) / 25) * 100)
   color: var(--c-text-3);
 }
 
-.apply {
+.sheet-actions { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; }
+
+.apply, .cancel {
   height: 52px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--r-ctl);
-  background: var(--c-brand);
-  color: #04121c;
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--sh-cta);
 }
-
-.apply:active {
-  background: var(--c-brand-press);
-}
+.apply { background: var(--mines-accent); color: #190c2b; }
+.apply:hover { background: #f2d9a6; }
+.cancel { background: var(--mines-control); color: var(--c-text); border-color: var(--mines-line); }
+.cancel:hover { background: var(--mines-hover); }
 
 @media (prefers-reduced-motion: reduce) {
   .root,
-  .sheet {
+  .root::backdrop {
     animation: none;
   }
 }

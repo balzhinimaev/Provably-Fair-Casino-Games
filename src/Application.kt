@@ -10,6 +10,8 @@ import game.lottery.network.lotterySocket
 import game.lottery.service.LotteryEngine
 import game.mines.model.MinesGameTable
 import game.mines.network.minesSocket
+import game.penalty.PenaltyGameTable
+import game.penalty.penaltySocket
 import game.plinko.model.PlinkoGameTable
 import game.plinko.network.plinkoSocket
 import game.pvp.model.PvpGameTable
@@ -54,6 +56,7 @@ fun main() {
         avatarApi()
         lotteryApi()
         minesSocket()
+        penaltySocket()
         shellSocket()
         teleFlySocket()
         plinkoSocket()
@@ -96,6 +99,7 @@ private fun initDatabase() {
             RoundTable,
             TransactionTable,
             MinesGameTable,
+            PenaltyGameTable,
             ShellGameTable,
             TeleFlyGameTable,
             PlinkoGameTable,
@@ -148,6 +152,7 @@ private fun initDatabase() {
         )
         // Provably-fair: the public TON seed, added to games that gained a
         // player-supplied client seed. Idempotent so existing deployments migrate.
+        exec("ALTER TABLE penalty_games ADD COLUMN IF NOT EXISTS paytable_version integer NOT NULL DEFAULT 1")
         exec("ALTER TABLE mines_games ADD COLUMN IF NOT EXISTS ton_seed varchar(64) NOT NULL DEFAULT ''")
         exec("ALTER TABLE mines_games ADD COLUMN IF NOT EXISTS preview_nonce bigint")
         exec(

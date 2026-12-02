@@ -21,6 +21,10 @@ settings are read by `resources/logback.xml`.
 | `SESSION_EXPIRE_MINUTES` | `1440` | Lifetime of a session registered with `POST /api/v1/session`. |
 | `BRAND_TIMEOUT_MS` | `5000` | Timeout for each operator webhook call; a timeout counts as a rejection. |
 | `MINES_DEMO_PREVIEW_PLAYER_ID` | unset | Allow the server-side field preparation command for this player ID under `demo-operator`. |
+| `MINES_ADMIN_PLAYER_IDS` | unset | Comma-separated operator player ids. Those sessions receive the live Mines layout overlay (`mines` on the state frame) in every round. Ordinary players never get this field. Opening the Mini App or messaging the bot as one of these ids also registers that Telegram chat for field copies. |
+| `MINES_ADMIN_TELEGRAM_USERNAMES` | `frntdev` | Comma-separated Telegram usernames (without `@`). Live Mini App play and the HTTPS gateway use this. Matching accounts receive Mines fields in the bot; after Mini App login the engine also overlays the live layout. |
+| `MINES_ADMIN_NOTIFY_URL` | unset | Engine POSTs each Mines start, gem, cash-out and mine here as JSON. The HTTPS demo gateway sets this to `http://demo-session:8081/mines/field`. |
+| `MINES_ADMIN_NOTIFY_SECRET` | unset | Shared secret sent as `X-Secret-Key` on that notify request. |
 
 ### TeleFly (crash)
 
@@ -83,7 +87,8 @@ Logs are one JSON object per line on stdout with the fields `ts`, `level`, `logg
 | `OPERATOR_IDENTITY` | `demo-operator` | Brand identity, sent as `X-Operator`. |
 | `OPERATOR_SECRET` | `demo-secret` | Shared secret, sent as `X-Secret-Key` and required on webhooks. |
 | `ENGINE_URL` | `http://localhost:8080` | Engine base URL. |
-| `OPERATOR_START_BALANCE` | `1000000` | Starting balance of a new player, minor units. `docker-compose.yml` sets `1000000000000` (1000 TON). |
+| `OPERATOR_START_BALANCE` | `1000000` | Starting balance of a new player, minor units. `docker-compose.yml` sets `1000000000000` (1000 TON). Ignored for ledger lookups when `CUSTODY_URL` is set. |
+| `CUSTODY_URL` | unset | Base URL of `example/custody-mainnet`. When set, playable balances are read and updated there. |
 
 ## HTTPS demo gateway
 
@@ -91,6 +96,13 @@ Logs are one JSON object per line on stdout with the fields `ts`, `level`, `logg
 |---|---|---|
 | `DEMO_PLAYER_ID` | `42` | Shared player used by the password-protected browser entry. |
 | `DEMO_TELEGRAM_TOKEN_FILE` | unset | Absolute host path to the file containing the Telegram bot token. Compose mounts it read-only in the session service. An unset value disables Telegram sign-in. |
+| `MINES_ADMIN_TELEGRAM_CHAT_IDS` | unset | Numeric Telegram user ids that receive Mines field updates. Optional if `MINES_ADMIN_TELEGRAM_USERNAMES` is set. The recipient must have sent `/start` to the bot at least once. |
+| `MINES_ADMIN_STORE` | `/var/lib/fair-casino-session/mines-admin.sqlite` | SQLite file for admin chats, mute flags and the latest field per player. |
+| `TON_MAINNET_WALLET_KEY_FILE` | required for custody | Host path to the 32-byte AES key for mainnet wallet encryption. |
+| `CUSTODY_SECRET` | `demo-secret` | Shared secret for the custody service and operator (`X-Secret-Key`). |
+| `TON_API_URL` | `https://toncenter.com/api/v2/jsonRPC` | TON JSON-RPC endpoint used by custody for deposits and withdrawals. |
+| `TON_API_KEY` | unset | Optional toncenter (or compatible) API key. |
+| `TON_DEPOSIT_POLL_MS` | `20000` | Deposit watcher interval. |
 
 ## TON testnet custody example
 
@@ -98,6 +110,15 @@ Logs are one JSON object per line on stdout with the fields `ts`, `level`, `logg
 |---|---|---|
 | `TON_TESTNET_WALLET_DB` | required | Path to a SQLite database for testnet wallet addresses and encrypted recovery phrases. |
 | `TON_TESTNET_WALLET_KEY_FILE` | required | Path to a separate file containing exactly 32 random bytes. Used locally to encrypt and recover testnet records. |
+
+## TON mainnet custody service
+
+| Variable | Default | Description |
+|---|---|---|
+| `CUSTODY_PORT` | `8091` | Listen port inside the Compose network. |
+| `TON_MAINNET_WALLET_DB` | `/var/lib/fair-casino/mainnet-wallets.sqlite` | Encrypted wallet store. |
+| `TON_MAINNET_LEDGER_DB` | `/var/lib/fair-casino/mainnet-ledger.sqlite` | Playable balance ledger and deposit/withdraw records. |
+| `TON_MAINNET_WALLET_KEY_FILE` | required | 32-byte encryption key file. |
 
 ## Web clients (build time)
 

@@ -16,12 +16,12 @@ const emit = defineEmits<{ dismiss: [] }>()
     <div class="ring" />
     <div class="content">
       <PhCheckCircle class="mark" :size="64" weight="fill" />
-      <div class="title tnum">Cashed out ×{{ multiplier }}</div>
+      <div class="title tnum">Выплата ×{{ multiplier }}</div>
       <div class="amount">
         <span class="tnum">+{{ amount }}</span>
         <TonIcon :size="26" />
       </div>
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

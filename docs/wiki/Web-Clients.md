@@ -3,6 +3,15 @@
 Each game has its own single-page client in `catalog/<directory>`. They are independent
 npm projects (Vue 3, TypeScript, Vite) with their own `package.json` and lockfile.
 
+Игровые клиенты используют русский интерфейс. Сообщения сервера
+переводятся при отображении. Имена полей, команд и состояний в протоколе
+сохраняют исходный формат.
+
+The Telegram gateway serves Pepe Penalties from `example/demo-gateway/penalty/`.
+It uses the same session bootstrap as the other games and connects to `/ws/pepe`.
+The client plays the shot animation after receiving the server's outcome and
+can verify the whole series after the server reveals its seed.
+
 | Directory | Game | Rendering | Engine endpoint | Dev port | Compose port |
 |---|---|---|---|---|---|
 | `catalog/mines` | Mines | Pixi.js | `/ws/mines` | 5173 | 8082 |
@@ -14,6 +23,31 @@ npm projects (Vue 3, TypeScript, Vite) with their own `package.json` and lockfil
 
 `lucky` and `lottery` both default to dev port 5174; run them one at a time or pass
 `--port`.
+
+TeleFly renders a business jet whose pitch follows the climb, including while
+the camera tracks the aircraft. Cashout flybys face their direction of travel.
+Reduced-motion mode omits idle drift and exhaust particles.
+
+Mines places round controls beside the board on desktop and below it on phones.
+Its graphite palette uses a gold accent for a new round and green for cashing
+out. Revealed gems and mines have distinct colors and sprites.
+The board header shows gem progress, the current multiplier, and the projected
+multiplier for a safe pick when it can be calculated. The mine-count dialog
+offers common mine counts and shows the first-pick multiplier and the chance of
+a safe first pick. The board shows what the player can do at each stage of the
+round. Keyboard players can use the arrow keys to focus a tile and Enter or Space
+to reveal it. Administrator sessions overlay mines and safe cells on the live
+board and ignore taps on mines. The balance, stake, and cash-out displays use the icon for the active
+TON or Telegram Stars account. The History button under the field opens the last
+30 completed rounds for that player and currency, newest first. The table keeps
+stake, payout, and net result in separate columns, with the date, mines, and gems
+under the outcome. A summary above the table shows the total net for the list.
+
+Mines, Lucky Cups, TeleFly, Plinko, and PvP accept typed stakes while the stake
+controls are available. Enter or leaving the field confirms a valid amount.
+TON accepts one decimal place with a comma or a period. Telegram Stars, where
+supported, accept whole numbers. The currency minimum still applies, and the
+bet button stays disabled while the amount is invalid.
 
 ## Typical layout
 
@@ -42,7 +76,7 @@ The operator opens a client with query parameters:
 |---|---|---|
 | `sessionToken` | yes | token registered with `POST /api/v1/session` |
 | `operator` | yes | brand identity |
-| `currency` | no | defaults to `TON`; the game clients other than the lottery show an "unsupported currency" screen for any other value |
+| `currency` | no | defaults to `TON`; Mines also accepts `XTR` for Telegram Stars |
 | `depositUrl` | no | passed back to the parent window in the deposit request |
 
 When a bet cannot be covered, the client calls
@@ -106,3 +140,34 @@ Client (`catalog/<name>/`):
 
 Docs: add the game to `README.md`, [Games](Games), [Provably Fair](Provably-Fair),
 [API](API) and this page.
+
+## Referral page
+
+The Telegram lobby opens a referral page at `#referral`. The page, its share
+link and the reward rules are described in
+[Referral program](Deployment.md#referral-program).
+
+## CodeJackpot catalogue visibility
+
+The Telegram lobby currently hides the external CodeJackpot catalogue via
+`SHOW_CODEJACKPOT = false` in `example/demo-gateway/webapp.js`. No catalogue request
+is made by the lobby while hidden. Integration code, backend endpoints and credentials
+remain intact. Set the switch to `true` and bump the webapp import version in
+`example/demo-gateway/index.html` to show it again.
+
+### Lobby dashboard redesign (2026-12-01)
+
+The Telegram lobby now has a graphite/green dashboard with a visible balance and
+funding shortcut, two featured games, illustrated game tiles, search/category filters,
+and persistent bottom navigation (Home, Games, Wallet, Menu). The menu is a right-side
+panel with the Telegram display name, current balance, game shortcuts and help.
+Balance mirrors use the existing wallet renderer and follow TON/Stars account switching;
+no balances are calculated separately. Telegram names are displayed with textContent.
+The TON-only games remain hidden in Stars mode, and game links retain their currency.
+The web demo hides account-only controls. Existing authentication, transaction handling,
+referral rewards and game mechanics are unchanged. The versioned webapp module URL
+prevents reuse of the previous UI script. No new runtime dependencies are introduced.
+
+The responsive layout supports narrow mobile screens, keyboard focus, reduced motion,
+and bottom safe-area insets. Bottom navigation restores the lobby when leaving wallet
+or referral screens; the menu closes after selection and supports Escape.

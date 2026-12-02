@@ -71,7 +71,7 @@ const won = computed(() => props.finished && (props.matched ?? matchCount.value 
 <template>
   <div class="card" :class="{ 'card--lockin': lockin }">
     <div class="head">
-      <span :key="count" class="head__count head__count--pop tnum">{{ count }} of {{ minPicks }}</span>
+      <span :key="count" class="head__count head__count--pop tnum">{{ count }} из {{ minPicks }}</span>
 
       <div class="progress" :class="{ 'progress--bump': bump, 'progress--ready': ready }">
         <span class="progress__fill" :style="{ width: `${fillPct}%` }" />
@@ -96,16 +96,16 @@ const won = computed(() => props.finished && (props.matched ?? matchCount.value 
     <!-- Live-draw activity: what the draw has done with THIS ticket. -->
     <div v-if="mode === 'locked'" class="activity">
       <div v-if="finished" class="result">
-        <span class="result__label">{{ won ? 'You won' : 'No win' }}</span>
-        <span v-if="won" class="result__pay tnum">+{{ formatTon(payout ?? 0) }} <i class="result__cur">Gram</i></span>
-        <span v-else class="result__sub tnum">Matched {{ matchCount }} of {{ minPicks }}</span>
+        <span class="result__label">{{ won ? 'Вы выиграли' : 'Без выигрыша' }}</span>
+        <span v-if="won" class="result__pay tnum">+{{ formatTon(payout ?? 0) }} <i class="result__cur">TON</i></span>
+        <span v-else class="result__sub tnum">Совпало {{ matchCount }} из {{ minPicks }}</span>
       </div>
 
       <template v-else>
         <div class="strip-head">
-          <span class="strip-head__l">{{ winning.length ? 'Drawn' : 'Ticket in the draw' }}</span>
+          <span class="strip-head__l">{{ winning.length ? 'Выпавшие числа' : 'Билет участвует в тираже' }}</span>
           <span class="strip-head__r tnum">
-            <template v-if="winning.length">{{ matchCount }} matched</template>
+            <template v-if="winning.length">Совпадений: {{ matchCount }}</template>
           </span>
         </div>
         <div v-if="drawnBalls.length" class="strip">

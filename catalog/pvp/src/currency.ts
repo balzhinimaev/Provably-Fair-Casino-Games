@@ -39,7 +39,7 @@ export function roundToStep(value: number, rule: CurrencyRule): number {
 
 /** Formats an amount, trimming a trailing ".0". */
 export function formatAmount(value: number, rule: CurrencyRule): string {
-  return value.toFixed(rule.decimals).replace(/\.0+$/, '')
+  return value.toFixed(rule.decimals).replace(/\.0+$/, '').replace('.', ',')
 }
 
 /** Major units -> integer minor units (what the engine stores). */
@@ -54,5 +54,5 @@ export function fromMinor(minor: number, rule: CurrencyRule): number {
 
 /** Full payout amount with fixed precision (not trimmed). */
 export function formatPayout(minor: number, rule: CurrencyRule): string {
-  return fromMinor(minor, rule).toFixed(rule.payoutDecimals)
+  return fromMinor(minor, rule).toFixed(rule.payoutDecimals).replace('.', ',')
 }

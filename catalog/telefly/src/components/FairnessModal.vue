@@ -56,71 +56,68 @@ async function copy(text?: string | null) {
       <header class="head">
         <div class="title">
           <PhShieldCheck :size="20" weight="bold" />
-          Provably Fair
+          Проверка честности
         </div>
-        <button class="x press" type="button" aria-label="Close" @click="emit('close')">
+        <button class="x press" type="button" aria-label="Закрыть" @click="emit('close')">
           <PhX :size="18" weight="bold" />
         </button>
       </header>
 
       <div class="body">
         <p class="lead">
-          The crash point is locked in <strong>before</strong> betting opens, and you can prove it
-          after the round. Because one flight is shared by everyone, the round mixes
-          <strong>our secret seed</strong> with a <strong>public TON block hash</strong> - a value
-          nobody can predict or pick.
+          Множитель конца полёта определяется <strong>до приёма ставок</strong>. Для общего раунда используются секрет сервера и публичный хеш блока TON.
         </p>
 
         <ol class="how">
-          <li><b>Server seed</b> - secret, ours. Its <b>SHA-256 hash</b> is broadcast while betting is open (the sealed envelope).</li>
-          <li><b>TON seed</b> - the hash of a TON block, public and unpredictable. It stands in for a per-player seed in a shared round.</li>
-          <li><b>Nonce</b> - the round number.</li>
-          <li>On crash we reveal the server seed. Recompute and the crash point must match.</li>
+          <li><b>Секрет сервера.</b> Его хеш SHA-256 виден, пока принимаются ставки.</li>
+          <li><b>Хеш блока TON.</b> В общем раунде заменяет индивидуальное клиентское число.</li>
+          <li><b>Номер раунда (nonce).</b> Участвует в расчёте результата.</li>
+          <li>После полёта сервер раскрывает секрет. По нему можно пересчитать итоговый множитель.</li>
         </ol>
 
         <div class="formula">crash = curve( HMAC_SHA256(serverSeed, tonSeed + nonce) )</div>
 
         <section class="block">
-          <div class="block__label">Current round commitment</div>
+          <div class="block__label">Хеш текущего раунда</div>
           <dl class="kv">
             <div class="row" @click="copy(serverSeedHash)">
-              <dt>Server seed (hash)</dt>
+              <dt>Хеш секрета сервера</dt>
               <dd>{{ short(serverSeedHash) || '-' }}</dd>
             </div>
           </dl>
         </section>
 
         <section class="block">
-          <div class="block__label">Last crashed round</div>
+          <div class="block__label">Последний завершённый раунд</div>
           <dl class="kv">
             <div class="row" @click="copy(lastRound?.serverSeed)">
-              <dt>Server seed</dt>
+              <dt>Секрет сервера</dt>
               <dd>{{ short(lastRound?.serverSeed) }}</dd>
             </div>
             <div class="row" @click="copy(lastRound?.clientSeed)">
-              <dt>TON seed</dt>
+              <dt>Хеш блока TON</dt>
               <dd>{{ short(lastRound?.clientSeed) }}</dd>
             </div>
             <div class="row">
-              <dt>Nonce (round)</dt>
+              <dt>Номер раунда (nonce)</dt>
               <dd>{{ lastRound?.roundNonce ?? '-' }}</dd>
             </div>
             <div class="row">
-              <dt>Crash point</dt>
+              <dt>Множитель в конце полёта</dt>
               <dd>{{ lastRound ? `×${lastRound.crashMultiplier.toFixed(2)}` : '-' }}</dd>
             </div>
           </dl>
         </section>
 
         <section class="block">
-          <div class="block__label">Verify</div>
+          <div class="block__label">Проверить</div>
           <button class="verify press" type="button" :disabled="!canVerify || verifying" @click="verify">
-            {{ verifying ? 'Verifying…' : canVerify ? 'Recompute last round' : 'Wait for a crash to verify' }}
+            {{ verifying ? 'Проверяем…' : canVerify ? 'Проверить последний раунд' : 'Дождитесь окончания полёта' }}
           </button>
           <div v-if="result && lastRound" class="result">
             <div class="badge" :class="{ ok: result.commitmentOk, bad: !result.commitmentOk }">
               <component :is="result.commitmentOk ? PhCheckCircle : PhXCircle" :size="16" weight="fill" />
-              {{ result.commitmentOk ? 'Commitment matches' : 'Commitment mismatch' }}
+              {{ result.commitmentOk ? 'Хеш совпадает' : 'Хеш не совпадает' }}
             </div>
             <div
               class="badge"
@@ -135,15 +132,14 @@ async function copy(text?: string | null) {
                 weight="fill"
               />
               <span class="tnum">
-                Recomputed ×{{ result.crash.toFixed(2) }} vs shown ×{{ lastRound.crashMultiplier.toFixed(2) }}
+                Вычислено ×{{ result.crash.toFixed(2) }} · показано ×{{ lastRound.crashMultiplier.toFixed(2) }}
               </span>
             </div>
           </div>
         </section>
 
         <p class="foot">
-          The math is open source. Paste the server seed, TON seed and nonce into any independent
-          HMAC-SHA256 calculator to confirm the hash yourself.
+          Формула открыта. Для независимой проверки подставьте указанные значения в калькулятор HMAC-SHA256.
         </p>
       </div>
     </div>

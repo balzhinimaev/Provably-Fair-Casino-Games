@@ -24,6 +24,7 @@ export interface CurrencyRule {
 export const CURRENCY_RULES: Record<string, CurrencyRule> = {
   // Platform "system unit" = nano (10^9): TON is scaled to nano.
   TON: { min: 0.1, step: 0.1, decimals: 1, scale: 1_000_000_000, payoutDecimals: 4, label: 'TON', presets: [1, 5, 10, 50] },
+  XTR: { min: 10, step: 1, decimals: 0, scale: 1, payoutDecimals: 0, label: '⭐', presets: [10, 25, 50, 100] },
 }
 
 export function currencyRule(code: string): CurrencyRule | null {
@@ -37,7 +38,7 @@ export function roundToStep(value: number, rule: CurrencyRule): number {
 
 /** Formats an amount, trimming a trailing ".0" (e.g. 100.0 -> "100", 0.1 -> "0.1"). */
 export function formatAmount(value: number, rule: CurrencyRule): string {
-  return value.toFixed(rule.decimals).replace(/\.0+$/, '')
+  return value.toFixed(rule.decimals).replace(/\.0+$/, '').replace('.', ',')
 }
 
 /** Major units (what the user sees) -> integer minor units (what the engine stores). */
@@ -52,5 +53,5 @@ export function fromMinor(minor: number, rule: CurrencyRule): number {
 
 /** Full payout amount with the currency's fixed precision (not trimmed). */
 export function formatPayout(minor: number, rule: CurrencyRule): string {
-  return fromMinor(minor, rule).toFixed(rule.payoutDecimals)
+  return fromMinor(minor, rule).toFixed(rule.payoutDecimals).replace('.', ',')
 }

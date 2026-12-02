@@ -20,7 +20,7 @@ function retry(): void {
       <div class="icon"><PhWarningCircle :size="30" weight="fill" /></div>
       <h1 class="title">{{ title }}</h1>
       <p class="detail">{{ detail }}</p>
-      <button class="retry press" type="button" @click="retry">Try again</button>
+      <button class="retry press" type="button" @click="retry">Повторить</button>
     </div>
   </div>
 </template>

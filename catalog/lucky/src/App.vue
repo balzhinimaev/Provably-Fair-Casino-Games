@@ -11,7 +11,7 @@ const rule = currencyRule(config.currency)
   <GameScreen v-if="rule" />
   <ErrorScreen
     v-else
-    title="Unsupported currency"
-    :detail="`“${config.currency || '-'}” is not supported. Only TON is supported.`"
+    title="Валюта не поддерживается"
+    :detail="`Валюта «${config.currency || '—'}» недоступна. Выберите TON или звёзды.`"
   />
 </template>

@@ -34,6 +34,8 @@ export interface MinesState {
   mineCount: number
   cells: Cell[]
   fairness: Fairness
+  /** Live mine indices. Sent only to configured administrator player ids. */
+  mines?: number[] | null
 }
 
 export interface ErrorFrame {
@@ -41,7 +43,21 @@ export interface ErrorFrame {
   error: string
 }
 
-export type ServerFrame = MinesState | ErrorFrame
+export interface HistoryRound {
+  closedAt: string
+  mines: number
+  gems: number
+  stake: number
+  payout: number
+  cashedOut: boolean
+}
+
+export interface HistoryFrame {
+  type: 'history'
+  rounds: HistoryRound[]
+}
+
+export type ServerFrame = MinesState | ErrorFrame | HistoryFrame
 
 // ── Client → server commands ────────────────────────────────────────────────
 
@@ -69,8 +85,4 @@ export interface CashoutCommand {
   type: 'cashout'
 }
 
-export type ClientCommand = AuthCommand | StartCommand | OpenCommand | CashoutCommand
-
-export function isErrorFrame(frame: ServerFrame): frame is ErrorFrame {
-  return (frame as ErrorFrame).type === 'error'
-}
+export type ClientCommand = AuthCommand | StartCommand | OpenCommand | CashoutCommand | { type: 'history' }

@@ -19,7 +19,7 @@ const demoSession = document.documentElement.dataset
 
 export const config = {
   sessionToken: queryParam('sessionToken') ?? demoSession.demoSessionToken ?? '',
-  currency: queryParam('currency') ?? 'TON',
+  currency: queryParam('currency') ?? demoSession.demoCurrency ?? 'TON',
   operator: queryParam('operator') ?? demoSession.demoOperator ?? '',
   /** Engine WebSocket endpoint; override with VITE_WS_URL. */
   wsUrl: import.meta.env.VITE_WS_URL ?? sameOriginWs('/ws/telefly'),

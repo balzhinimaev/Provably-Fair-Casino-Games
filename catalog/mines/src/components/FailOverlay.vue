@@ -8,9 +8,9 @@ const emit = defineEmits<{ dismiss: [] }>()
     <div class="shock" />
     <div class="content">
       <img class="mine" src="/mine.webp" alt="" aria-hidden="true" />
-      <div class="title">Mine hit</div>
-      <div class="subtitle">The round is over. Your stake is lost.</div>
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="title">Попадание на мину</div>
+      <div class="subtitle">Раунд завершён. Ставка проиграна.</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

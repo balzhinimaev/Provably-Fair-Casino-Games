@@ -67,22 +67,21 @@ const missing = computed(() => Math.max(0, NEEDED - fighters.value))
   <div v-if="chips.length === 0" class="waiting">
     <span class="waiting__icon"><PhSword :size="22" weight="fill" /></span>
     <div class="waiting__copy">
-      <span class="waiting__title">Waiting for challengers</span>
+      <span class="waiting__title">Ждём игроков</span>
       <span class="waiting__body">
-        The round counts down 10 seconds once {{ NEEDED }} fighters are in. Enter now to hold
-        the whole wheel until someone answers.
+        Как только наберётся {{ NEEDED }} игрока, начнётся отсчёт на 10 секунд.
       </span>
     </div>
-    <div class="slots" :aria-label="`0 of ${NEEDED} fighters`">
+    <div class="slots" :aria-label="`Игроков: 0 из ${NEEDED}`">
       <span class="slots__n tnum">0/{{ NEEDED }}</span>
-      <span class="slots__l">in</span>
+      <span class="slots__l">в игре</span>
     </div>
   </div>
 
   <div v-else class="strip">
     <span class="count">
       <span class="count__n tnum">{{ fighters }}</span>
-      <small>{{ missing > 0 ? `${missing} more to start` : 'in the arena' }}</small>
+      <small>{{ missing > 0 ? `До начала нужен ещё ${missing}` : 'Игроки в раунде' }}</small>
     </span>
     <TransitionGroup name="fighter" tag="div" class="rail">
       <div
@@ -103,7 +102,7 @@ const missing = computed(() => Math.max(0, NEEDED - fighters.value))
       </div>
       <div v-if="overflow > 0" key="overflow" class="chip more">
         <span class="more__n tnum">+{{ overflow }}</span>
-        <span class="more__l">fighters</span>
+        <span class="more__l">Игроки</span>
       </div>
     </TransitionGroup>
   </div>

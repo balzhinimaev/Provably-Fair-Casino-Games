@@ -4,8 +4,11 @@ import exception.RoundNotFoundException
 import game.mines.model.MinesGame
 import game.mines.model.MinesState
 import game.mines.network.Connection
+import game.mines.service.MinesAdmin
+import game.mines.service.MinesFieldNotifier
 import kotlinx.serialization.Serializable
 import service.PlayerService
+import service.ProvablyFair
 import service.RoundService
 import util.Amount
 import util.runTransactionCatching
@@ -16,7 +19,9 @@ class MinesCashout
 
 class MinesCashoutHandler(
     private val roundService: RoundService,
-    private val playerService: PlayerService
+    private val playerService: PlayerService,
+    private val provablyFair: ProvablyFair,
+    private val fieldNotifier: MinesFieldNotifier
 ) {
     suspend fun handle(connection: Connection, command: MinesCashout) {
         val player = connection.requirePlayer()
@@ -34,6 +39,10 @@ class MinesCashoutHandler(
         // retried cashout replays — the operator deduplicates instead of paying twice.
         roundService.credit(player, sessionToken, MinesGame.GAME, currency, settle).getOrThrow()
 
+        val notice = runTransactionCatching {
+            MinesAdmin.fieldNotice(player, game, currency, provablyFair, "cashout", payout = settle.value)
+        }.getOrNull()
+
         val state = runTransactionCatching {
             roundService.close(player, sessionToken, MinesGame.GAME, currency).getOrThrow()
 
@@ -43,5 +52,6 @@ class MinesCashoutHandler(
         }.getOrThrow()
 
         connection.send(state)
+        notice?.let(fieldNotifier::send)
     }
 }

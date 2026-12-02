@@ -4,6 +4,7 @@ import TonIcon from './TonIcon.vue'
 defineProps<{
   /** Pre-formatted payout amount. */
   amount: string
+  currency: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 </script>
@@ -14,12 +15,12 @@ const emit = defineEmits<{ dismiss: [] }>()
     <div class="ring" />
     <div class="content">
       <!-- The payout is the celebration. It does not need a mascot next to it. -->
-      <div class="title">Cashed out</div>
+      <div class="title">Выплата получена</div>
       <div class="amount tnum">
         <span>+{{ amount }}</span>
-        <TonIcon :size="28" />
+        <TonIcon :size="28" :currency="currency" />
       </div>
-      <div class="hint">Tap anywhere to continue</div>
+      <div class="hint">Нажмите, чтобы продолжить</div>
     </div>
   </div>
 </template>

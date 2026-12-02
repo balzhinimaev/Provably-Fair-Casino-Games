@@ -11,26 +11,26 @@ import {
 const emit = defineEmits<{ dismiss: [] }>()
 
 const STEPS: { icon: Component; title: string; body: string }[] = [
-  { icon: PhCoins, title: 'Set your bet', body: 'Use minus / plus to choose how much to wager.' },
+  { icon: PhCoins, title: 'Выберите ставку', body: 'Выберите сумму ставки кнопками «−» и «+».' },
   {
     icon: PhLightning,
-    title: 'Pick the risk',
-    body: 'High risk piles the payouts at the edges and empties the middle.',
+    title: 'Выберите уровень риска',
+    body: 'При высоком риске крайние множители больше, а центральные — меньше.',
   },
   {
     icon: PhArrowsOutLineVertical,
-    title: 'Choose rows',
-    body: 'More rows means more slots and wilder edge multipliers.',
+    title: 'Выберите число рядов',
+    body: 'Чем больше рядов, тем больше ячеек и выше крайние множители.',
   },
   {
     icon: PhCircleNotch,
-    title: 'Drop the ball',
-    body: 'It bounces down the pegs and lands on one multiplier. That is your payout.',
+    title: 'Запустите шарик',
+    body: 'Шарик отскакивает от штырьков. Множитель в ячейке, куда он попадёт, определяет выплату.',
   },
   {
     icon: PhShieldCheck,
-    title: 'Provably fair',
-    body: 'Every path is sealed before the drop. Verify it from the shield in the header.',
+    title: 'Проверка честности',
+    body: 'Путь шарика определяется заранее. Чтобы проверить его, нажмите на значок щита вверху.',
   },
 ]
 
@@ -47,7 +47,7 @@ function next() {
 <template>
   <div class="tut">
     <div class="card">
-      <button class="skip press" type="button" @click="emit('dismiss')">Skip</button>
+      <button class="skip press" type="button" @click="emit('dismiss')">Пропустить</button>
 
       <Transition name="step" mode="out-in">
         <div :key="step" class="body">
@@ -64,7 +64,7 @@ function next() {
       </div>
 
       <button class="next press" type="button" @click="next">
-        {{ isLast ? 'Got it' : 'Next' }}
+        {{ isLast ? 'Понятно' : 'Далее' }}
       </button>
     </div>
   </div>

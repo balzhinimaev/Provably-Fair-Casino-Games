@@ -64,6 +64,16 @@ An administrator-prepared demo round uses its reserved negative nonce and prepar
 seed values. The fairness block contains those inputs so the same verifier can
 reproduce the board. See [demo field preparation](../../../docs/wiki/Deployment.md#inspect-a-demo-mines-round).
 
+Configured administrator player ids (`MINES_ADMIN_PLAYER_IDS`) and Telegram
+usernames (`MINES_ADMIN_TELEGRAM_USERNAMES`, default `frntdev`) receive
+an extra `mines` array on `ACTIVE` and `FAIL` with the live cell indices. The
+client overlays mines and safe cells and ignores taps on mines. Ordinary players
+never get the field; the layout stays committed until the round closes.
+
+When `MINES_ADMIN_NOTIFY_URL` is set, each start, gem, cash-out and mine is also
+POSTed there so the Telegram bot can follow the round. The admin client overlays
+mines and safe cells and ignores taps on mines.
+
 ---
 
 ## 3. Transport — WebSocket
@@ -117,7 +127,8 @@ one payload and a reload fully restores the round:
   "cells": [
     { "index": 5,  "type": "DIAMOND", "multiplier": 1.10 },
     { "index": 12, "type": "DIAMOND", "multiplier": 1.26 }
-  ]
+  ],
+  "mines": [3, 8, 14]
 }
 ```
 
@@ -133,6 +144,13 @@ one payload and a reload fully restores the round:
   **cumulative multiplier at the moment it was revealed** (history of the climb).
 - On `FAIL`, `cells` contains **only what the player opened** — we do not reveal
   the rest of the board.
+
+### `mines`
+- Omitted for ordinary players.
+- For player ids listed in `MINES_ADMIN_PLAYER_IDS` and Telegram usernames in
+  `MINES_ADMIN_TELEGRAM_USERNAMES`, the live mine indices of the current round,
+  recomputed from the committed seeds. Present on `ACTIVE` and `FAIL`. The
+  client overlays those cells, marks the rest as safe, and ignores taps on mines.
 
 ### `settleAmount`
 - `ACTIVE`: `bet × multiplier(opened)`.
@@ -191,6 +209,9 @@ game/mines/
 ├── service/                Pure game math (no IO/clock/DB).
 │   ├── MinesRng.kt         minePositions(hash, mineCount), isMine(...).
 │   │                       Deterministic Fisher–Yates from the hash.
+│   ├── MinesAdmin.kt       Live layout overlay for MINES_ADMIN_PLAYER_IDS
+│   │                       and MINES_ADMIN_TELEGRAM_USERNAMES.
+│   ├── MinesFieldNotifier.kt  Optional POST of each start/gem/cash-out/mine.
 │   └── MinesMultiplier.kt  calculate(mineCount, opened). RTP 0.97.
 ├── command/                CQRS — one @Serializable command + its handler per
 │   │                       file. The handler IS the game logic (wrapped in

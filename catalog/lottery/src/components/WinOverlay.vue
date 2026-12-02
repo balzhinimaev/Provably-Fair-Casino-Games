@@ -37,13 +37,13 @@ const sparks = computed(() =>
     </div>
 
     <div class="content">
-      <span class="kicker label">Jackpot</span>
-      <h1 class="title gold-text">You won</h1>
+      <span class="kicker label">Джекпот</span>
+      <h1 class="title gold-text">Вы выиграли</h1>
       <div class="amount tnum">
         <span class="amount__v gold-text">+{{ formatTon(payout) }}</span>
-        <span class="amount__cur gold-text">gram(TON)</span>
+        <span class="amount__cur gold-text">TON</span>
       </div>
-      <span class="hint">Tap anywhere to continue</span>
+      <span class="hint">Нажмите, чтобы продолжить</span>
     </div>
   </div>
 </template>

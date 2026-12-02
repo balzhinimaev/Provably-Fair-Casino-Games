@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { onBeforeUnmount } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { PhMinus, PhPlus } from '@phosphor-icons/vue'
 import PrimaryButton from './PrimaryButton.vue'
 import TonIcon from './TonIcon.vue'
+import { roundToStep, toMinor, type CurrencyRule } from '../currency'
 import type { Risk } from '../tables'
 
-defineProps<{
+const props = defineProps<{
   bet: string
+  betRule: CurrencyRule
   presets: number[]
   rows: number
   risk: Risk
@@ -32,19 +34,51 @@ const emit = defineEmits<{
 // lost". Changing risk visibly rewrites that ladder, so the volatility is
 // already shown, in the one place that states it exactly.
 const RISKS: { value: Risk; label: string }[] = [
-  { value: 'LOW', label: 'Low' },
-  { value: 'MEDIUM', label: 'Medium' },
-  { value: 'HIGH', label: 'High' },
+  { value: 'LOW', label: 'Низкий' },
+  { value: 'MEDIUM', label: 'Средний' },
+  { value: 'HIGH', label: 'Высокий' },
 ]
+
+const betDraft = ref<string | null>(null)
+const typedBet = computed(() => {
+  const text = betDraft.value?.trim() ?? ''
+  if (!/^(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)$/.test(text)) return null
+
+  const value = Number(text.replace(',', '.'))
+  if (!Number.isFinite(value) || value < props.betRule.min ||
+      roundToStep(value, props.betRule) !== value ||
+      !Number.isSafeInteger(toMinor(value, props.betRule))) return null
+  return value
+})
+const invalidBet = computed(() => betDraft.value !== null && typedBet.value === null)
+
+function commitBet() {
+  if (props.betDisabled || betDraft.value === null) return true
+  const value = typedBet.value
+  if (value === null) return false
+  betDraft.value = null
+  emit('betSet', value)
+  return true
+}
+
+watch(() => props.betDisabled, (disabled) => {
+  if (disabled) betDraft.value = null
+})
 
 // Press-and-hold the bet steppers to keep changing the amount; a single tap
 // still fires once. Repeats accelerate slightly after the initial hold delay.
 let holdDelay = 0
 let holdRepeat = 0
 
+function changeBet(delta: number) {
+  commitBet()
+  betDraft.value = null
+  emit('betChange', delta)
+}
+
 function startHold(delta: number) {
   stopHold()
-  emit('betChange', delta)
+  changeBet(delta)
   holdDelay = window.setTimeout(() => {
     holdRepeat = window.setInterval(() => emit('betChange', delta), 70)
   }, 360)
@@ -67,9 +101,10 @@ onBeforeUnmount(stopHold)
         <button
           class="step press"
           type="button"
-          aria-label="Decrease bet"
+          aria-label="Уменьшить ставку"
           :disabled="betDisabled"
           @pointerdown.prevent="startHold(-1)"
+          @click="($event.detail === 0) && changeBet(-1)"
           @pointerup="stopHold"
           @pointerleave="stopHold"
           @pointercancel="stopHold"
@@ -78,9 +113,23 @@ onBeforeUnmount(stopHold)
         </button>
 
         <div class="amount">
-          <span class="amount__l">bet</span>
+          <span class="amount__l">Ставка</span>
           <span class="amount__row">
-            <span class="amount__v tnum">{{ bet }}</span>
+            <input
+              class="amount__v amount__input tnum"
+              type="text"
+              :inputmode="betRule.decimals ? 'decimal' : 'numeric'"
+              aria-label="Сумма ставки"
+              :aria-invalid="invalidBet"
+              :title="`Минимум: ${betRule.min.toLocaleString('ru-RU')}. Знаков после запятой: ${betRule.decimals}.`"
+              :style="{ width: `${Math.max(3, (betDraft ?? bet).length)}ch` }"
+              :value="betDraft ?? bet"
+              :disabled="betDisabled"
+              @input="betDraft = ($event.target as HTMLInputElement).value"
+              @blur="commitBet"
+              @keydown.enter.prevent="commitBet() && ($event.target as HTMLInputElement).blur()"
+              @keydown.esc.prevent="betDraft = null; ($event.target as HTMLInputElement).blur()"
+            />
             <TonIcon :size="13" />
           </span>
         </div>
@@ -88,9 +137,10 @@ onBeforeUnmount(stopHold)
         <button
           class="step press"
           type="button"
-          aria-label="Increase bet"
+          aria-label="Увеличить ставку"
           :disabled="betDisabled"
           @pointerdown.prevent="startHold(1)"
+          @click="($event.detail === 0) && changeBet(1)"
           @pointerup="stopHold"
           @pointerleave="stopHold"
           @pointercancel="stopHold"
@@ -103,7 +153,7 @@ onBeforeUnmount(stopHold)
         <button
           class="step press"
           type="button"
-          aria-label="Fewer rows"
+          aria-label="Уменьшить число рядов"
           :disabled="paramsDisabled"
           @click="emit('rowsChange', -1)"
         >
@@ -111,7 +161,7 @@ onBeforeUnmount(stopHold)
         </button>
 
         <div class="amount">
-          <span class="amount__l">rows</span>
+          <span class="amount__l">Ряды</span>
           <span class="amount__row">
             <span class="amount__v amount__v--sm tnum">{{ rows }}</span>
           </span>
@@ -120,7 +170,7 @@ onBeforeUnmount(stopHold)
         <button
           class="step press"
           type="button"
-          aria-label="More rows"
+          aria-label="Увеличить число рядов"
           :disabled="paramsDisabled"
           @click="emit('rowsChange', 1)"
         >
@@ -136,13 +186,13 @@ onBeforeUnmount(stopHold)
         class="preset press tnum"
         type="button"
         :disabled="betDisabled"
-        @click="emit('betSet', p)"
+        @click="betDraft = null; emit('betSet', p)"
       >
         {{ p }}
       </button>
     </div>
 
-    <div class="risk" :class="{ locked: paramsDisabled }" role="group" aria-label="Risk">
+    <div class="risk" :class="{ locked: paramsDisabled }" role="group" aria-label="Риск">
       <button
         v-for="r in RISKS"
         :key="r.value"
@@ -158,11 +208,11 @@ onBeforeUnmount(stopHold)
     </div>
 
     <PrimaryButton
-      :disabled="primaryDisabled"
-      @press="emit('primaryDown')"
+      :disabled="primaryDisabled || invalidBet"
+      @press="commitBet() && emit('primaryDown')"
       @release="emit('primaryUp')"
     >
-      <span class="drop">Drop<span class="drop__dot">•</span><span class="tnum">{{ bet }}</span>&nbsp;<TonIcon :size="15" /></span>
+      <span class="drop">Запустить<span class="drop__dot">•</span><span class="tnum">{{ bet }}</span>&nbsp;<TonIcon :size="15" /></span>
     </PrimaryButton>
   </div>
 </template>
@@ -244,6 +294,7 @@ onBeforeUnmount(stopHold)
 }
 
 .amount__row {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -260,6 +311,36 @@ onBeforeUnmount(stopHold)
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.amount__input {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  font-family: inherit;
+  text-align: center;
+  text-overflow: clip;
+  cursor: text;
+}
+
+.amount__input:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.amount__input[aria-invalid="true"] {
+  border-bottom: 2px solid #ff7777;
+}
+
+.amount__input:disabled {
+  border-color: transparent;
+  opacity: 1;
+  -webkit-text-fill-color: currentColor;
+  cursor: default;
+}
+
 
 .amount__v--sm {
   font-size: 19px;

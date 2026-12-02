@@ -3,32 +3,41 @@
 /**
  * Mines theme.
  *
- * The chrome comes entirely from the shared tokens; only the gem/mine pair is
- * game-specific. The --tg-* names below are the previous Telegram-palette
- * variables, kept as aliases onto the new tokens so every component reads from
- * one source while they are migrated one at a time.
+ * Mines uses its own surfaces and accent. Shared tokens still provide
+ * typography, spacing, motion, and semantic colors.
  */
 :root {
-  /* Cell identity: cyan gem reads as "safe", and it is the only hue on the
-     board that is not the brand blue, so a revealed gem cannot be mistaken for
-     a control. The mine reuses the semantic loss colour. */
+  --mines-bg: #0d1013;
+  --mines-panel: #161b20;
+  --mines-control: #1d2329;
+  --mines-hover: #293137;
+  --mines-line: #363d42;
+  --mines-muted: #b4bac0;
+  --mines-accent: #e8ca91;
+  --mines-metal: linear-gradient(180deg, #f2d9a6, #d5b679);
+  --mines-surface: linear-gradient(155deg, #23282b 0%, var(--mines-panel) 54%);
+
+  --tg-bg:        var(--mines-bg);
+  --tg-bg-deep:   var(--mines-bg);
+  --tg-surface:   var(--mines-panel);
+  --tg-surface-2: var(--mines-control);
+  --tg-header:    var(--mines-panel);
+  --tg-text:      var(--c-text);
+  --tg-hint:      var(--mines-muted);
+  --tg-link:      var(--mines-accent);
+  --tg-divider:   var(--mines-line);
+
+  /* Keep gem and mine reveals distinct from the action accent. */
   --gem:       #35D0E8;
   --gem-soft:  rgba(53, 208, 232, 0.16);
   --mine:      var(--c-lose);
   --mine-soft: var(--c-lose-soft);
 
-  --tg-bg:        var(--c-bg);
-  --tg-bg-deep:   var(--c-bg-2);
-  --tg-surface:   var(--c-surface);
-  --tg-surface-2: var(--c-surface-2);
-  --tg-header:    var(--c-bg-2);
-  --tg-text:      var(--c-text);
-  --tg-hint:      var(--c-text-2);
-  --tg-link:      var(--c-brand);
-  --tg-divider:   var(--c-line);
   --tg-danger:    var(--c-lose);
   --tg-win:       var(--c-win);
   --tg-radius:    var(--r-ctl);
-  --accent:       var(--c-brand);
-  --accent-press: var(--c-brand-press);
+  --accent:       var(--mines-accent);
+  --accent-press: #cba974;
 }
+
+button:focus-visible { outline-color: var(--mines-accent); }

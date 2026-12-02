@@ -5,8 +5,8 @@ A minimal casino operator that integrates the game engine. It does two things:
 1. **Creates sessions** — calls the engine's `POST /api/v1/session` as the
    operator, authenticated with `X-Operator` (brand identity) + `X-Secret-Key`.
 2. **Serves the webhook** the engine drives for player info and money movement,
-   verifying `X-Secret-Key` on every call. Balances are kept in memory here — the
-   operator owns the money, the engine never does.
+   verifying `X-Secret-Key` on every call. Balances are owned here (or in the
+   optional custody ledger) — the engine never holds money.
 
 This is a standalone Gradle project; it does not affect the engine build.
 
@@ -18,7 +18,8 @@ This is a standalone Gradle project; it does not affect the engine build.
 | `OPERATOR_IDENTITY`     | `demo-operator`          | Brand identity (sent as `X-Operator`)     |
 | `OPERATOR_SECRET`       | `demo-secret`            | Shared secret (`X-Secret-Key`, both ways) |
 | `ENGINE_URL`            | `http://localhost:8080`  | Engine base URL                           |
-| `OPERATOR_START_BALANCE`| `1000000`                | Starting wallet balance (minor units)     |
+| `OPERATOR_START_BALANCE`| `1000000`                | Starting in-memory balance (minor units)  |
+| `CUSTODY_URL`           | unset                    | If set, balance/debit/credit use mainnet custody ledger. The HTTPS live overlay sets `http://custody-mainnet:8091`. |
 
 ## Wire it up in the engine
 

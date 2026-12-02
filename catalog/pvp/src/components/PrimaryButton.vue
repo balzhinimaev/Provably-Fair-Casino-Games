@@ -20,7 +20,7 @@ const emit = defineEmits<{ click: [] }>()
     type="button"
     @click="emit('click')"
   >
-    <span v-if="loading" class="btn__spinner" aria-label="Sending" />
+    <span v-if="loading" class="btn__spinner" aria-label="Отправляем" />
     <span v-else class="btn__label">{{ label }}</span>
   </button>
 </template>

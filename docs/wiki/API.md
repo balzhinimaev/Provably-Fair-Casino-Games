@@ -9,7 +9,7 @@ gRPC interface. All amounts are integers in minor units (TON in nanoton, 1 TON =
 
 | Method and path | Auth | Body | Response |
 |---|---|---|---|
-| `GET /api/v1/games` | `X-Operator`, `X-Secret-Key` | - | `[{"identity":"mines"}, {"identity":"luckycup"}, {"identity":"telefly"}, {"identity":"plinko"}, {"identity":"pvp"}, {"identity":"lottery"}]` |
+| `GET /api/v1/games` | `X-Operator`, `X-Secret-Key` | - | Game identities include `mines`, `luckycup`, `telefly`, `plinko`, `pvp`, `lottery`, and `pepe`. |
 | `POST /api/v1/session` | `X-Operator`, `X-Secret-Key` | `{"token": "<operator-minted token>"}` | `{"token": "...", "expireAt": "<ISO-8601 UTC>"}` |
 | `POST /api/v1/lottery/state` | session token in body | `{"token": "...", "operator": "..."}` | lottery snapshot for this player |
 | `POST /api/v1/lottery/buy` | session token in body | `{"token": "...", "operator": "...", "numbers": [..]}` | lottery snapshot including the new ticket |
@@ -33,7 +33,8 @@ There is no dedicated health endpoint.
 
 | Path | Game | Commands |
 |---|---|---|
-| `/ws/mines` | Mines | `auth`, `start`, `open`, `cashout` |
+| `/ws/mines` | Mines | `auth`, `start`, `open`, `cashout`, `history` |
+| `/ws/pepe` | Pepe Penalties | `auth`, `status`, `start`, `shot`, `cashout` |
 | `/ws/shell` | Lucky Cups | `auth`, `start`, `pick` |
 | `/ws/plinko` | Plinko | `auth`, `drop` |
 | `/ws/telefly` | TeleFly | `auth`, `bet`, `cashout` |
@@ -63,6 +64,11 @@ one. The engine answers with the game's current state, restoring an unfinished r
 | Mines | `start` | `amount`, `mineCount` (3..24) | Opens a round and debits the stake. Re-sending while a round is live returns it without a second debit. |
 | Mines | `open` | `index` (0..24) | Reveals a cell. |
 | Mines | `cashout` | - | Credits the current win and closes the round. |
+| Mines | `history` | - | Returns the latest 30 closed rounds for the authenticated player and currency. |
+| Pepe Penalties | `start` | `amount` | Debits the selected stake and returns the commitment and round reference. |
+| Pepe Penalties | `shot` | `reference`, zero-based `index`, `side` (`LEFT` or `RIGHT`) | Records the result of that shot. A replay of the same index leaves the round unchanged. |
+| Pepe Penalties | `cashout` | `reference`, `index` (number of shots played) | Locks the payout at the requested point in the series. |
+| Pepe Penalties | `status` | - | Recovers pending work and returns the current or latest round for the authenticated account and currency. |
 | Lucky Cups | `start` | `amount` | Opens a round and debits the stake. |
 | Lucky Cups | `pick` | `cup` (0..2) | Resolves the round. |
 | Plinko | `drop` | `amount`, `rows` (8..16), `risk` (`LOW`, `MEDIUM`, `HIGH`) | Debit, outcome and credit in one step; drops may be sent back to back. |
@@ -74,9 +80,20 @@ one. The engine answers with the game's current state, restoring an unfinished r
 
 ### Server frames
 
-- **Mines** - one state object per reply: `player {username, balance, profilePic}`,
+- **Mines** - gameplay replies contain `player {username, balance, profilePic}`,
   `state` (`WAIT`, `ACTIVE`, `FAIL`), `placeAmount`, `settleAmount`, `mineCount`,
-  `cells [{index, type, multiplier}]`, `fairness`.
+  `cells [{index, type, multiplier}]`, `fairness`. Configured administrator
+  player ids (`MINES_ADMIN_PLAYER_IDS`) and Telegram usernames
+  (`MINES_ADMIN_TELEGRAM_USERNAMES`) also receive `mines` (the live cell
+  indices) on `ACTIVE` and `FAIL`. The history reply has
+  `type: "history"` and `rounds [{closedAt, mines, gems, stake, payout, cashedOut}]`
+  in reverse chronological order. Amounts are in currency minor units and only
+  confirmed credits count as payouts.
+- **Pepe Penalties** - `{type: "state", currency, balance, stakes, firstMultiplier, round}`.
+  The optional round includes `reference, status, stake, goals, multiplier,
+  nextMultiplier, payout, shots, commitment, clientSeed, tonSeed, serverSeed`.
+  Multipliers are integer hundredths, amounts are minor units, and the server
+  seed is revealed after settlement. The supported currencies are TON and XTR.
 - **Lucky Cups** - `player`, `state` (`WAIT`, `ACTIVE`, `WIN`, `LOSE`), `placeAmount`,
   `settleAmount`, `winningCup`, `fairness`.
 - **Plinko** - `player`, `state` (`WAIT`, `RESULT`), `rows`, `risk`, `placeAmount`,

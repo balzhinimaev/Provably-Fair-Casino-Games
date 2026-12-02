@@ -23,6 +23,7 @@ All hashes are HMAC-SHA256, lowercase hex. The key is the UTF-8 bytes of the
 | Games | Formula |
 |---|---|
 | Mines, Lucky Cups, Plinko (single player) | `HMAC-SHA256(key = serverSeed, message = clientSeed + ":" + tonSeed + ":" + nonce)` |
+| Pepe Penalties | `HMAC-SHA256(key = serverSeed, message = clientSeed + ":" + tonSeed + ":" + reference + ":" + shot)` |
 | TeleFly, PvP, Lottery (shared) | `HMAC-SHA256(key = serverSeed, message = tonSeed + nonce)` (plain concatenation) |
 
 Shared games cannot use a player's seed because one outcome serves every player; the
@@ -44,6 +45,13 @@ Two primitives are used:
 Fisher-Yates over the cells `[0, 1, ..., 24]`: for `i` from 24 down to 0, take
 `j = next_int(i + 1)` and swap cells `i` and `j`. The first `mineCount` cells of the
 shuffled list are the mines. Nonce = round id.
+
+### Pepe Penalties
+
+`reference` is the public round UUID and `shot` is the one-based shot number.
+The keeper dives left when the first hex digit is even and right when it is odd.
+The commitment and inputs are available before the first shot, and the server
+reveals its seed after settlement so the client can verify all recorded shots.
 
 ### Lucky Cups
 

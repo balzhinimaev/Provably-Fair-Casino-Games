@@ -16,9 +16,9 @@ const valueEl = ref<HTMLElement | null>(null)
 const barEl = ref<HTMLElement | null>(null)
 
 const label = computed(() => {
-  if (props.phase === 'BETTING') return 'Betting closes in'
-  if (props.phase === 'FLYING') return 'In flight'
-  return 'Flew away at'
+  if (props.phase === 'BETTING') return 'До конца приёма ставок'
+  if (props.phase === 'FLYING') return 'В полёте'
+  return 'Улетел на'
 })
 
 let raf = 0

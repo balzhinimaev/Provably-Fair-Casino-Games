@@ -6,6 +6,8 @@ import game.mines.command.MinesCashoutHandler
 import game.mines.command.MinesOpenHandler
 import game.mines.command.MinesStartHandler
 import game.mines.network.ConnectionRegistry
+import game.mines.service.MinesFieldNotifier
+import game.penalty.PenaltyService
 import game.plinko.command.PlinkoAuthHandler
 import game.plinko.command.PlinkoDropHandler
 import game.lottery.command.LotteryAuthHandler
@@ -56,10 +58,12 @@ val appModule = module {
 
     single { ConnectionRegistry() }
 
+    single { MinesFieldNotifier(get()) }
     single { MinesAuthHandler(get(), get(), get(), get()) }
-    single { MinesStartHandler(get(), get(), get()) }
-    single { MinesOpenHandler(get(), get()) }
-    single { MinesCashoutHandler(get(), get()) }
+    single { MinesStartHandler(get(), get(), get(), get()) }
+    single { MinesOpenHandler(get(), get(), get()) }
+    single { MinesCashoutHandler(get(), get(), get(), get()) }
+    single { PenaltyService(get(), get(), get()) }
 
     // Shell game — its own self-contained network registry (distinct type from Mines').
     single { game.shell.network.ConnectionRegistry() }

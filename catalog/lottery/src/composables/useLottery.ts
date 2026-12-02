@@ -24,7 +24,7 @@ export function useLottery() {
     try {
       state.value = await fetchState()
     } catch (e) {
-      const msg = e instanceof LotteryRequestError ? e.message : 'Something went wrong'
+      const msg = e instanceof LotteryRequestError ? e.message : 'Произошла ошибка'
       // Only fail hard on the FIRST load — a later poll hiccup keeps the last good state.
       if (initial && !state.value) fatal.value = msg
     } finally {
@@ -49,7 +49,7 @@ export function useLottery() {
       return true
     } catch (e) {
       if (e instanceof LotteryRequestError && e.status === 402) requestDeposit()
-      flashError(e instanceof LotteryRequestError ? e.message : 'Could not buy the ticket')
+      flashError(e instanceof LotteryRequestError ? e.message : 'Не удалось купить билет')
       return false
     } finally {
       buying.value = false
