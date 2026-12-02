@@ -1,5 +1,4 @@
 import { russianError } from '../russianError'
-import { russianError } from '../russianError'
 import { config } from '../config'
 import type { ApiError, LotteryState } from '../types'
 

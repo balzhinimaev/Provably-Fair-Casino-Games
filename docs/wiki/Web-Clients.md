@@ -171,3 +171,6 @@ prevents reuse of the previous UI script. No new runtime dependencies are introd
 The responsive layout supports narrow mobile screens, keyboard focus, reduced motion,
 and bottom safe-area insets. Bottom navigation restores the lobby when leaving wallet
 or referral screens; the menu closes after selection and supports Escape.
+
+Publication check (2026-12-02): the lottery REST client imports its shared Russian
+error translator once, keeping the TypeScript build valid without changing error handling.
